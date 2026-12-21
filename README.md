@@ -1,6 +1,8 @@
 # Interactive Go Study Book
 
-A browser-based study book for Go: concepts are split by **level** and **topic**, every lesson is a short step-through diagram with a checkpoint, and the runtime internals have live simulators you can step through and break.
+**Live:** https://abeb021.github.io/interactive-go/ — also linked from https://abeb.tech/study/go/.
+
+A browser-based study book for Go: concepts are split by **level** and **topic**, every lesson is a real 3D WebGL stage with a checkpoint, and the runtime internals have live simulators you can step through and break.
 
 Built with Vite + React + TypeScript. No backend, no account — progress is stored locally in the browser.
 
@@ -52,4 +54,4 @@ Routes use hashes (`#/`, `#/lesson/<id>`, `#/labs`, `#/labs/<id>`) so the static
 
 ## Deploy
 
-Pushing to `main` builds the site and deploys `dist/` to GitHub Pages via `.github/workflows/deploy.yml` (enable **Settings → Pages → Source: GitHub Actions**).
+This public repo deploys its own static build with GitHub Actions Pages (`.github/workflows/deploy.yml`) on every push to `main`. The portfolio's Study Books landing page links here via `https://abeb.tech/study/go/`.
