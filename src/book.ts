@@ -1,0 +1,20 @@
+export const BOOK = {
+  id: 'kubernetes',
+  title: 'Kubernetes',
+  wordmark: 'kubernetes',
+  suffix: '.study',
+  tagline: 'Interactive study book',
+  promptUser: 'abeb@nixos',
+  promptPath: '~/study/kubernetes',
+  command: 'study kubernetes',
+  heroRoles: ['pods', 'deployments', 'services', 'controllers', 'scheduling', 'networking'],
+  heroLede:
+    'A hands-on study book for Kubernetes: step through how the control plane works, operate workloads and networking, then move into production architecture — with live simulators for every mechanism.',
+  repoUrl: 'https://github.com/abeb021/interactive-kubernetes',
+  portfolioUrl: 'https://abeb.tech',
+  author: 'Albert',
+  progressKey: 'study-progress-kubernetes',
+  accentKey: 'study-accent-kubernetes',
+  defaultAccent: '#4F8BFF',
+  notFoundTitle: 'Goroutine exited early.',
+} as const;
