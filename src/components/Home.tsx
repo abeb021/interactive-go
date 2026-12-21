@@ -3,6 +3,7 @@ import { BOOK } from '../book';
 import type { LabEntry, Lesson, Level } from '../data/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { PlateHead } from './PlateHead';
+import { RichText } from './RichText';
 import WaveField from './WaveField';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -270,7 +271,7 @@ export function Home({
                           <span className="lesson-row-num">{pad2(globalIndex)}</span>
                           <span className="lesson-row-main">
                             <span className="lesson-row-title">{lesson.title}</span>
-                            <span className="lesson-row-sub">{lesson.subtitle}</span>
+                            <span className="lesson-row-sub"><RichText text={lesson.subtitle} /></span>
                           </span>
                           <span className="lesson-row-tags">
                             <span className="tag tag-quiet">{lesson.concept}</span>

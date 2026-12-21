@@ -123,7 +123,7 @@ export function LessonPlayer({
             {pad2(lesson.order)}
           </div>
           <h1 className="lesson-title">{lesson.title}</h1>
-          <p className="lead lesson-subtitle">{lesson.subtitle}</p>
+          <p className="lead lesson-subtitle"><RichText text={lesson.subtitle} /></p>
           <div className="lesson-meta">
             <span className="tag">{level?.code ?? lesson.level} · {level?.name ?? lesson.level}</span>
             <span className="tag">{lesson.concept}</span>
