@@ -1,5 +1,27 @@
 import type { ComponentType } from 'react';
 import './visuals.css';
+import {
+  DeferVisual,
+  ErrorsVisual,
+  IfaceVisual,
+  SliceVisual,
+  ToolchainVisual,
+  TypesVisual,
+} from './scenes/language';
+import {
+  ChannelVisual,
+  ContextVisual,
+  GmpVisual,
+  MemoryVisual,
+  PatternsVisual,
+  SyncVisual,
+} from './scenes/runtime';
+import {
+  BuildVisual,
+  HttpVisual,
+  PitfallsVisual,
+  TestingVisual,
+} from './scenes/production';
 
 export interface VisualProps {
   step: number;
@@ -7,32 +29,21 @@ export interface VisualProps {
   accent: string;
 }
 
-function PendingVisual({ accent, step, total }: VisualProps) {
-  return (
-    <div className="v3-fallback" style={{ border: '1px solid var(--hair-strong)' }}>
-      <span className="anno">3D stage</span>
-      <p>
-        scene {step + 1}/{total}
-      </p>
-    </div>
-  );
-}
-
 export const VISUALS: Record<string, ComponentType<VisualProps>> = {
-  toolchain: PendingVisual,
-  types: PendingVisual,
-  slice: PendingVisual,
-  iface: PendingVisual,
-  errors: PendingVisual,
-  defer: PendingVisual,
-  gmp: PendingVisual,
-  channel: PendingVisual,
-  sync: PendingVisual,
-  context: PendingVisual,
-  memory: PendingVisual,
-  patterns: PendingVisual,
-  testing: PendingVisual,
-  http: PendingVisual,
-  pitfalls: PendingVisual,
-  build: PendingVisual,
+  toolchain: ToolchainVisual,
+  types: TypesVisual,
+  slice: SliceVisual,
+  iface: IfaceVisual,
+  errors: ErrorsVisual,
+  defer: DeferVisual,
+  gmp: GmpVisual,
+  channel: ChannelVisual,
+  sync: SyncVisual,
+  context: ContextVisual,
+  memory: MemoryVisual,
+  patterns: PatternsVisual,
+  testing: TestingVisual,
+  http: HttpVisual,
+  pitfalls: PitfallsVisual,
+  build: BuildVisual,
 };
