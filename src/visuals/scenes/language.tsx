@@ -778,7 +778,7 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
                   <meshBasicMaterial color={COLORS.warn} />
                 </mesh>
               </Block>
-              <MiniLabel pos={[-2.4, 1.22, -0.4]} text="base · A[0] 4/4" tone="warn" />
+              <MiniLabel pos={[-2.4, 1.22, -0.4]} text="base 4/4" tone="warn" />
             </>
           )}
 
