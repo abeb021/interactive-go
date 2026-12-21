@@ -10,7 +10,7 @@ Built with Vite + React + TypeScript. No backend, no account — progress is sto
   - `L1 Foundations` — toolchain and modules, types and methods, slices/arrays/maps, interfaces, errors, defer/panic/recover
   - `L2 Concurrency & Runtime` — GMP scheduler, channels, sync and races, context, memory/escape analysis/GC, patterns
   - `L3 Production` — testing/fuzzing/benchmarks, production HTTP services, goroutine leaks and pitfalls, static builds and deployment
-- **Step-through diagrams** for every lesson: prev/next/play/scrub, keyboard arrows, scene list, explanations, code samples with copy, key points and "under the hood" notes.
+- **Real 3D WebGL stages for every lesson**: each scene is an isometric Three.js / React Three Fiber stage with extruded structs, stacks, heap objects, Ps/Ms and goroutines, floor grid, pedestal pads, lighting, shadows and animated packet paths. Drag to orbit, reset the view, and step through choreography that moves, reveals and highlights real objects as the explanation advances — plus keyboard arrows and scene scrubbing.
 - **Checkpoints** after each lesson with immediate feedback and explanations; a correct answer marks the lesson complete.
 - **7 interactive labs**
   - Slice Lab — header (ptr/len/cap), backing arrays, append growth, aliasing and copy
@@ -42,7 +42,7 @@ npm run preview
 src/
   components/   shell: cover, contents, lesson player, labs pages
   data/         levels + lesson content (types in src/data/types.ts)
-  visuals/      step-driven SVG diagrams (VISUALS registry)
+  visuals/      Three.js / R3F engine + 16 step-driven 3D scenes (VISUALS registry)
   labs/         interactive simulators (LABS registry)
   hooks/        hash routing, localStorage progress, accent
   styles.css    design tokens + layout + shared lab helpers

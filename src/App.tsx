@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BOOK } from './book';
 import { ContentsSheet } from './components/ContentsSheet';
 import { Home } from './components/Home';
 import { LabPage, LabsPage } from './components/Labs';
-import { LessonPlayer } from './components/LessonPlayer';
 import { Topbar } from './components/Topbar';
 import { LESSONS, LEVELS } from './data';
 import { LABS } from './labs/registry';
 import { useAccent } from './hooks/useAccent';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
+
+const LessonPlayer = lazy(() =>
+  import('./components/LessonPlayer').then((module) => ({ default: module.LessonPlayer })),
+);
 
 const orderedLessons = [...LESSONS].sort((a, b) => a.order - b.order);
 
@@ -112,7 +115,17 @@ export default function App() {
         route={route}
         completed={progress.state.completed}
       />
-      <main id="main">{page}</main>
+      <main id="main">
+        <Suspense
+          fallback={
+            <section className="plate" data-tone="base">
+              <div className="anno anno-weak">loading 3d stage…</div>
+            </section>
+          }
+        >
+          {page}
+        </Suspense>
+      </main>
       <footer className="site-footer">
         <span className="anno anno-weak">
           © {new Date().getFullYear()} {BOOK.author} · {BOOK.title} study book
