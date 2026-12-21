@@ -8,11 +8,18 @@ import WaveField from './WaveField';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-function useTypewriter(roles: string[]) {
+function useTypewriter(roles: readonly string[]) {
   const [text, setText] = useState(roles[0] ?? '');
+  const rolesRef = useRef<readonly string[]>(roles);
+  rolesRef.current = roles;
   useEffect(() => {
+    const list = rolesRef.current;
+    if (!list.length) {
+      setText('');
+      return;
+    }
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setText(roles[0] ?? '');
+      setText(list[0] ?? '');
       return;
     }
     let roleIndex = 0;
@@ -20,7 +27,7 @@ function useTypewriter(roles: string[]) {
     let mode: 'typing' | 'deleting' = 'typing';
     let timer = 0;
     const tick = () => {
-      const current = roles[roleIndex] ?? '';
+      const current = list[roleIndex] ?? '';
       if (mode === 'typing') {
         charIndex += 1;
         setText(current.slice(0, charIndex));
@@ -38,7 +45,7 @@ function useTypewriter(roles: string[]) {
       setText(current.slice(0, Math.max(0, charIndex)));
       if (charIndex <= 0) {
         timer = window.setTimeout(() => {
-          roleIndex = (roleIndex + 1) % roles.length;
+          roleIndex = (roleIndex + 1) % list.length;
           mode = 'typing';
           tick();
         }, 260);
@@ -48,7 +55,7 @@ function useTypewriter(roles: string[]) {
     };
     timer = window.setTimeout(tick, 450);
     return () => window.clearTimeout(timer);
-  }, [roles]);
+  }, []);
   return text;
 }
 
@@ -71,7 +78,7 @@ export function Home({
 }) {
   const ordered = useMemo(() => [...lessons].sort((a, b) => a.order - b.order), [lessons]);
   const charts = useMemo(() => LESSON_CHART(lessons), [lessons]);
-  const role = useTypewriter([...BOOK.heroRoles]);
+  const role = useTypewriter(BOOK.heroRoles);
   const labList = useMemo(() => Object.values(labs), [labs]);
   const concepts = useMemo(() => {
     const seen: string[] = [];
