@@ -715,8 +715,8 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
       ? ['1', '2', '3', '4', '5', null, null, null]
       : ['1', '2', '99', null, null, null, null, null];
 
-  const cellSize: V3 = [0.46, 0.52, 0.5];
-  const smallCell: V3 = [0.3, 0.34, 0.42];
+  const cellSize: V3 = [0.52, 0.56, 0.52];
+  const smallCell: V3 = [0.34, 0.38, 0.44];
 
   const bucket0Values: (string | null)[] = ['a', null, 'e', null, null, null, null, null];
   const bucket1Values: (string | null)[] = ['b', null, null, null, null, null, null, null];
@@ -734,22 +734,21 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
         { label: 'old / ghost / warn', tone: 'warn' },
         { label: 'new backing', tone: 'blue' },
       ]}
-      camera={{ pos: [10, 9, 10], target: [0, 0.35, 0.4], zoom: 47 }}
+      camera={{ pos: [10, 9, 10], target: [0, 0.35, 0.3], zoom: 56 }}
     >
       {s <= 3 && (
         <>
           {/* Slice header box */}
           <FloorFrame
-            center={[-3.85, -1.5]}
-            size={[4.9, 3.0]}
-            label={s === 3 ? 'slice header · capped' : 'slice header'}
+            center={[-3.05, -1.8]}
+            size={[4.9, 2.2]}
             active
           />
-          <FloorFrame center={[-1.25, 1.3]} size={[8.5, 2.4]} active />
+          <FloorFrame center={[0.0, 1.2]} size={[7.6, 2.8]} active />
           {headerFields.map((field, index) => (
             <Block
               key={field.key}
-              pos={[-4.0 + index * 1.05, 0, -1.8]}
+              pos={[-4.3 + index * 1.25, 0, -1.8]}
               size={[0.85, 0.62, 0.85]}
               color={COLORS.bodyAlt}
               active={field.active}
@@ -760,7 +759,7 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
           {headerFields.map((field, index) => (
             <MiniLabel
               key={field.key}
-              pos={[-4.0 + index * 1.05, 1.08, -1.8]}
+              pos={[-4.3 + index * 1.25, 1.08, -1.8]}
               text={`${field.key} ${field.val}`}
               tone={field.warn ? 'warn' : field.active ? 'accent' : 'default'}
             />
@@ -803,7 +802,7 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
 
           {/* Pointer wire from header to the selected backing array */}
           <Wire
-            from={[-4.0, 0.72, -1.35]}
+            from={[-4.3, 0.72, -1.35]}
             to={[-1.2, 0.62, 0.7]}
             active={s === 0 || s === 2 || s === 3}
             visible={s !== 1}
@@ -824,7 +823,7 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
             />
           )}
           <Wire
-            from={[-4.0, 0.72, -1.35]}
+            from={[-4.3, 0.72, -1.35]}
             to={[-3.8, 0.62, 1.68]}
             active={s === 1}
             visible={s === 1}
@@ -863,7 +862,7 @@ export function SliceVisual({ step, total, accent }: VisualProps) {
 
       {s === 4 && (
         <>
-          <FloorFrame center={[-0.9, 0.7]} size={[10.4, 5.2]} label="hash buckets" active />
+          <FloorFrame center={[-0.5, 0.7]} size={[8.0, 4.2]} label="hash buckets" active />
           <Machine
             pos={[-3.4, 0, 0.6]}
             size={[1.45, 0.9, 1.2]}

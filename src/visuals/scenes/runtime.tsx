@@ -95,14 +95,14 @@ export function GmpVisual({ step, total, accent }: VisualProps) {
   ][s] as (string | null)[];
   const p2Active = [[0, 1], [], [2], [], [], []][s];
 
-  const p1Sub = ['2 KB stack', 'logical proc', 'runs G1', 'picks next G', 'runs G2', 'GOMAXPROCS=2'][s];
-  const p2Sub = ['logical proc', 'logical proc', 'handoff · G3', 'local queue', 'preempted', 'GOMAXPROCS=2'][s];
+  const p1Sub = ['2KB stack', 'logical', 'runs G1', 'next G', 'runs G2', 'GOMAXPROCS=2'][s];
+  const p2Sub = ['logical', 'logical', 'handoff', 'local queue', 'preempted', 'GOMAXPROCS=2'][s];
   const pActive = s >= 1 && s <= 4;
   const run1 = ['G1', 'G1', 'G1', 'G2', 'G2', 'G2'][s];
   const run2 = ['G5', 'G5', 'G3', 'G3', 'G6', 'G6'][s];
 
   const m1Sub = s === 1 ? 'OS thread' : 'bound';
-  const m2Sub = s === 2 ? 'G5 in syscall' : s === 1 ? 'OS thread' : 'bound';
+  const m2Sub = s === 2 ? 'syscall G5' : s === 1 ? 'OS thread' : 'bound';
   const m2Syscall = s === 2;
 
   return (
@@ -117,7 +117,7 @@ export function GmpVisual({ step, total, accent }: VisualProps) {
         { label: 'G · goroutine', tone: 'blue' },
         { label: 'parked / syscall', tone: 'warn' },
       ]}
-      camera={{ pos: [10, 9, 10], target: [0, 0.45, 0], zoom: 49 }}
+      camera={{ pos: [10, 9, 10], target: [0, 0.45, 0], zoom: 59 }}
     >
       {/* global run queue */}
       <Zone pos={[-1.15, 0, -1.2]} size={[2.0, 1.6]} label="global run queue" active={s === 1 || s === 3} />
@@ -451,7 +451,7 @@ export function ChannelVisual({ step, total, accent }: VisualProps) {
   const bufferActive = [[], [3], [0], [], [0], []][s];
   const bufferGhost = [[], [], [2, 3], [], [2, 3], []][s];
   const bufferVisible = s === 0 || s === 3 || s === 5 ? 0 : 4;
-  const bufferTag = ['', 'chan · cap 4', 'closed · drain', '', 'sender owns close', ''][s];
+  const bufferTag = ['', 'chan · cap 4', 'drain', '', 'sender owns close', ''][s];
   const bufferTagTone: LabelTone = s === 2 ? 'warn' : 'default';
 
   return (
@@ -466,7 +466,7 @@ export function ChannelVisual({ step, total, accent }: VisualProps) {
         { label: 'blocked / closed', tone: 'warn' },
         { label: 'deadlock', tone: 'bad' },
       ]}
-      camera={{ pos: [10, 9, 10], target: [0, 0.35, 0], zoom: 50 }}
+      camera={{ pos: [10, 9, 10], target: [0, 0.35, 0], zoom: 64 }}
     >
       <Zone pos={[-0.35, 0, 0]} size={[2.8, 1.5]} active={s === 0 || s === 1 || s === 2 || s === 4} />
       <CellRow
@@ -1181,7 +1181,7 @@ export function MemoryVisual({ step, total, accent }: VisualProps) {
         { label: 'white object', tone: 'default' },
         { label: 'garbage / swept', tone: 'bad' },
       ]}
-      camera={{ pos: [10, 9, 10], target: [0, 0.4, 0], zoom: 50 }}
+      camera={{ pos: [10, 9, 10], target: [0, 0.4, 0], zoom: 60 }}
     >
       {/* stack side */}
       <Zone pos={[-1.7, 0, 2.0]} size={[2.2, 2.0]} active={s === 0 || s === 2} />
