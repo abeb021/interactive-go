@@ -2,52 +2,47 @@
 
 **Live:** https://abeb021.github.io/interactive-go/ — also linked from https://abeb.tech/study/go/.
 
-A browser-based study book for Go, rebuilt around a guided chapter player: short transcript sections scroll on the left while real Go code morphs step by step on the right. Steps fire as the reading cursor reaches trigger words in the transcript, on a deterministic pseudo-timeline derived from word counts. There is **no audio, voiceover or speech synthesis** — playback is a quiet reading timer you can pause, scrub or step by hand.
+A quiet, terminal-style study book for Go. Short transcript blocks scroll on the left while real Go code morphs on the right. Steps fire as the reading cursor reaches key words on a deterministic timer derived from word counts. There is **no audio, voiceover or speech synthesis** — playback is a silent reading timer you can pause, scrub or step by hand.
 
-Built with Vite + React + TypeScript. No backend, no account, no runtime CDN or font fetch — progress is stored locally in the browser.
+Built with Vite + React + TypeScript. No backend, no account, no runtime CDN or font fetch — progress is saved locally in the browser.
 
 ## What is inside
 
-- **16 chapters across 3 levels** — 86 animated-code sections, 8 embedded lab sections and 16 checkpoints (**110 guided sections**, **512 code steps**)
+- **16 chapters across 3 levels** — **86 animated-code sections**, **8 embedded lab sections** and **16 checkpoints** (**110 guided sections**, **281 code steps**)
   - `L1 Foundations` — toolchain and modules, types and methods, slices/arrays/maps, interfaces, errors, defer/panic/recover
   - `L2 Concurrency & Runtime` — GMP scheduler, channels, mutexes/atomics/races, context, memory/escape analysis/GC, patterns
   - `L3 Production` — testing/fuzzing/benchmarks, production HTTP services, goroutine leaks and pitfalls, static builds and deployment
+- **Tiny prose**: transcripts average **32 words** (max 44, hard cap 70), one idea per section, no bullet dumps or “under the hood” notes. Every code animation has **2–4 steps** (max 4).
 - **Guided chapter player**
-  - Split-screen layout: continuous scrollable prose on the left, synchronized code/demo stage on the right (stacked stage-over-prose on mobile).
-  - Transcript renderer with word-level upcoming / active / past highlighting.
-  - Animated code panel: line-level edits with diff-based line identity, FLIP movement, focus dimming, blinking cursor, inline status annotation, local syntax highlighting (Go, shell, Dockerfile, plain text), copy snapshot.
-  - Transport with play/pause, previous/next section, restart, animation step back/forward, playback speed, timeline scrubber with step ticks, and time display.
-  - Outline drawer with visited markers, embedded-lab/checkpoint badges, and previous/next chapter links.
-  - Keyboard-first controls (below) and a `?` shortcut sheet: `←`/`→` iterate the block's animation steps, `↑`/`↓` change block.
-  - Progress persistence: per-chapter visited sections, resume position, quiz choice, completion, last chapter. Cover shows chapter progress + Continue.
-  - Respects `prefers-reduced-motion`: autoplay timers are disabled and all transitions are instant; manual stepping and scrubbing still work.
-- **7 interactive labs**, each embedded in its chapter as an interactive section and also available standalone:
-  - Slice Lab — header (ptr/len/cap), backing arrays, append growth, aliasing and copy
-  - Defer & Panic Lab — line-by-line execution, defer LIFO stack, named returns, panic/recover
-  - GMP Scheduler Lab — goroutines, Ps, Ms, local/global queues, work stealing, syscalls
-  - Channel Lab — buffered/unbuffered send/receive blocking, close, drain and deadlock states
-  - Race & Mutex Lab — unsynchronized lost updates, mutex serialization, atomics and race detector
-  - Context Lab — cancellation tree, deadlines, propagation and goroutine leaks
-  - Escape & GC Lab — stack vs heap escapes, allocation, mark/sweep GC and GOGC (also revisited in the pitfalls chapter)
-- **Checkpoints** at the end of every chapter: one question with immediate feedback, an explanation, and automatic chapter completion.
+  - Near-fullscreen black split: scrollable mono prose left, centered code or interactive demo right; stacked stage-over-prose on mobile.
+  - Word-level upcoming / active / past highlighting with smooth transitions and a soft active-word glow while playing.
+  - Code panel with local syntax highlighting, LCS line identity, FLIP movement, dimming/focus, blinking cursor, inline status annotation and copy snapshot.
+  - Slim bottom transport: scrubber line, restart, play/pause, previous/next animation step, previous/next block, counter.
+  - Outline drawer (opened from the chapter title or list icon), keyboard shortcut sheet (`?`), word-click seek, click-section jump.
+  - Progress persistence: visited sections, resume position, quiz choice, completion, last chapter. The cover shows progress rings and Continue.
+  - `prefers-reduced-motion`: no autoplay timers, no ambient/celebration motion, instant transitions; manual stepping and scrubbing still work.
+  - Completion celebration: blue ring flash and drifting squares at the checkpoint (no audio; skipped for reduced motion).
+- **7 interactive labs**, each embedded in its chapter as a practice section and also available standalone:
+  - Slice Lab, Defer & Panic Lab, GMP Scheduler Lab, Channel Lab, Race & Mutex Lab, Context Lab, Escape & GC Lab (revisited in the pitfalls chapter).
+- **Checkpoints** close every chapter with one question, immediate feedback, an explanation and automatic completion.
 
 ## Keyboard controls
 
 | Key | Action |
 | --- | --- |
-| `Space` | Play / pause the reading timeline |
+| `Space` | Play / pause the reading timer |
 | `↓` / `J` | Next block (section) |
 | `↑` / `K` | Previous block (section) |
 | `→` | Next animation step inside the current block |
 | `←` | Previous animation step inside the current block |
-| `R` | Restart current section (and play) |
-| `gg` / `Home` | First section |
-| `G` / `End` | Last section (checkpoint) |
+| `R` | Restart current block (and play) |
+| `gg` / `Home` | First block |
+| `G` / `End` | Last block (checkpoint) |
 | `gh` | Back to the cover |
 | `?` | Open the shortcut sheet |
 | `Esc` | Close overlays |
 
-Clicking a word in the active transcript seeks to that word. Dragging the timeline scrubs the section; clicking an inactive section jumps to it.
+`Alt` + arrows still step as an extra alias. Clicking a word in the active transcript seeks to it; dragging the scrubber line seeks; clicking an inactive section jumps to it.
 
 ## Run locally
 
@@ -56,7 +51,7 @@ Requires Node 20+.
 ```bash
 npm install
 npm run dev            # http://localhost:5173
-npm run check:content  # compile content, fail on bad triggers/edits/focus patterns
+npm run check:content  # compile content; enforce prose/step limits and trigger validity
 npm run typecheck
 npm run build
 npm run preview
@@ -73,25 +68,23 @@ npm run test:e2e       # playwright test
 PLAYWRIGHT_CHROMIUM_PATH=/run/current-system/sw/bin/chromium npm run test:e2e
 ```
 
-`npm test` runs `check:content` followed by the Playwright suite. The Playwright config starts preview on port **4319** with `reuseExistingServer: false` so it can never accidentally test another project's dev server.
+`npm test` runs `check:content` followed by Playwright. The config starts preview on port **4319** with `reuseExistingServer: false`, so it can never test another project's server.
 
-Coverage:
-
-- `tests/content.spec.ts` — content contract: no authoring issues, 16 chapters, section shape, every lab embedded, deterministic timeline, frame ordering.
-- `tests/book.spec.ts` — cover navigation + Continue, accent persistence, syntax/code rendering, steps + focus + scrubbing, autoplay/pause/auto-advance, outline + keyboard shortcuts, embedded lab interactions, checkpoint completion and progress persistence, resume, viewport/overflow/console checks, reduced-motion behaviour.
+- `tests/content.spec.ts` — content contract: zero authoring issues, 16 chapters/110 sections, prose length limits (8–70 words, average ≤ 45), plain paragraphs only, 1–4 steps per animated section, all 7 labs embedded, deterministic timeline.
+- `tests/book.spec.ts` — minimal cover and Continue, syntax/code rendering, steps/focus/scrubbing, autoplay/pause/auto-advance, outline + keyboard mapping (`←/→` step, `↑/↓` block), embedded lab interactions, checkpoint completion + celebration + persistence, resume, viewport/overflow/console checks, reduced motion.
 
 ## Routes
 
-Hashes are used so the static build works from GitHub Pages or any subpath:
+Hashes keep the static build working from GitHub Pages or any subpath:
 
 | Hash | Page |
 | --- | --- |
-| `#/` | Cover with chapters, progress and Continue |
-| `#/lesson/<chapter-id>` | Chapter player (resumes at last visited section) |
-| `#/lesson/<chapter-id>/<section-id>` | Deep link to a specific section (the active section is kept in sync) |
+| `#/` | Cover: badge, chapter list with progress rings and Continue |
+| `#/lesson/<chapter-id>` | Chapter player (resumes at the last visited block) |
+| `#/lesson/<chapter-id>/<section-id>` | Deep link to a block (kept in sync while navigating) |
 | `#/chapters/<chapter-id>` | Alias for `#/lesson/<chapter-id>` |
 | `#/labs` | All labs |
-| `#/labs/<lab-id>` | Full-page lab simulator (links back to its embedded chapter section) |
+| `#/labs/<lab-id>` | Full-page lab simulator with a link back to its embedded block |
 
 ## Architecture
 
@@ -102,110 +95,89 @@ src/
     dsl.ts              section(), chapter(), edit helpers (set/after/before/drop/append/prepend)
     timeline.ts         Deterministic pseudo-timing, trigger resolution, line edits, LCS frames, compileChapter
     levels.ts           Level metadata, chapter compilation (adds lab + checkpoint), issue collection
-    labs-meta.ts        Lab metadata + embedded-lab transcripts (no React)
-    chapters/           16 chapter definitions (transcript + code timeline per section)
+    labs-meta.ts        Lab metadata + short embedded-lab transcripts (no React)
+    chapters/           16 chapter definitions (short transcript + 2-4 step code timeline)
     index.ts            CHAPTERS, CONTENT_ISSUES, bookStats, lookups
   components/
-    ChapterPlayer.tsx   Split layout, playback loop, keyboard, outline, transport, shortcuts dialog
-    CodePanel.tsx       Syntax-highlighted, morphing code with focus/cursor/annotation
-    Transcript.tsx      Block/list/note renderer with per-word active progress
-    CheckpointPanel.tsx Checkpoint quiz + completion
-    Home.tsx            Cover: WaveField hero, progress, Continue, chapter list, labs, colophon
-    ContentsSheet.tsx   Global contents modal
-    Labs.tsx            Labs index + full-page lab wrapper
-    Topbar.tsx, WaveField.tsx, RichText.tsx, PlateHead.tsx
+    ChapterPlayer.tsx   Split layout, reading loop, keyboard, slim transport, outline, shortcuts
+    CodePanel.tsx       Centered morphing code: tokens, focus, cursor, FLIP, annotation
+    Transcript.tsx      Word-state prose renderer
+    CheckpointPanel.tsx Checkpoint quiz, celebration trigger
+    Home.tsx            Cover column: dot grid, Go badge, chapter rows with progress rings, Continue
+    Labs.tsx            Minimal labs index + full-page lab wrapper
+    Topbar.tsx          Cover/labs top bar (Go, Chapters, Labs, GitHub)
+    DotGrid.tsx         Ambient/click ripple dot grid (2D canvas)
+    GoBadge.tsx         Rotating word-ring + pulsing core
+    Celebration.tsx     Ring flash + drifting squares portal
+    icons.tsx           Tiny inline SVG icon set
+    RichText.tsx        Inline code/bold/italic rendering for checkpoints
   lib/highlight.ts      Local tokenizer (Go / shell / Dockerfile / text), no runtime deps
-  labs/                 7 interactive simulators + labs.css (unchanged behaviour, styled)
-  hooks/                useHashRoute, useProgress, useAccent
-  chapter.css           Chapter player, code panel, transport, outline styles
-  styles.css            Design tokens, shell, cover, labs pages, lab base helpers
-  book.ts               Book identity (title, accent default #4F8BFF, storage keys)
+  labs/                 7 interactive simulators + labs.css + labs-base.css
+  hooks/                useHashRoute, useProgress
+  assets/fonts/         Commit Mono (variable) + its MIT license text
+  chapter.css           Chapter split, prose words, code panel, transport, overlays
+  styles.css            Tokens, shell, cover, labs pages, celebration
 scripts/check-content.mjs  Content validation CLI used by CI and authoring
 tests/                  Playwright content + browser smoke suite
 playwright.config.ts    Desktop 1440x1000 + mobile 390x844 projects, preview webserver
 ```
 
-### How playback works
+### Playback model
 
-1. `compileTranscript` parses markdown-lite transcripts into blocks and word units, assigning each word a start/end time from its character count (plus code/bold weights) and punctuation/paragraph pauses. Total section duration is the end of the last word plus a short tail.
-2. Each step has a trigger phrase (`at`). `resolveTrigger` finds it in the plain transcript in reading order (word-boundary matched, with sequential search so repeated words work). That word's start time becomes the frame time; step 1 is held for at least 300 ms, and steps are spaced by at least 120 ms so frames never collide.
-3. `compileCode` applies line edits (`replace`, `insertAfter`, `insertBefore`, `remove`, `append`, `prepend`) to produce full snapshots. Lines are matched across frames with an LCS pass so unchanged lines keep stable ids; new lines get `changed` flags. Focus defaults to changed lines, `focus: 'all'` clears dimming, or explicit substrings pick lines. Cursors persist to the next frame when their line survives.
-4. The player runs a `requestAnimationFrame` loop at the selected speed; the active frame is derived from time (`frameAt`), words derive their state from time, and reaching the section end auto-advances to the next section while playing. Manual step/scrub/section jumps update the same single time value, so code, cursor, transcript highlighting and timeline always agree.
+1. `compileTranscript` turns the markdown-lite transcript into blocks and word units. Each word gets a start/end time from its character count plus punctuation and paragraph pauses; total duration is the last word end plus a short tail.
+2. Each step has a trigger phrase (`at`) resolved in reading order against the plain transcript. That word's start time becomes the frame time; step 1 is held ≥ 300 ms and steps are spaced ≥ 120 ms so frames never collide.
+3. `compileCode` applies line edits (`replace`, `insertAfter`, `insertBefore`, `remove`, `append`, `prepend`) to build snapshots. Lines are matched across frames with LCS so unchanged lines keep stable ids; focus defaults to changed lines, `focus: 'all'` clears dimming or explicit substrings pick lines; cursors persist while their line survives.
+4. A `requestAnimationFrame` loop advances the single time value; words, active frame, cursor and scrubber all derive from it. Reaching the end of a block auto-advances to the next while playing. `prefers-reduced-motion` disables the timer and all decorative motion.
 
-## Writing content
+### Writing content
 
-Chapters live in `src/content/chapters/*.ts`. A section pairs a transcript with a code timeline or a demo (labs and checkpoints are appended automatically from `labId` and `checkpoint`).
+Chapters live in `src/content/chapters/*.ts`. A section is a short transcript plus a code timeline; labs and checkpoints are appended automatically from `labId` and `checkpoint`.
 
 ```ts
-import { after, append, chapter, section, set } from '../dsl';
-import type { ChapterSpec } from '../types';
-
-export const example: ChapterSpec = chapter(
-  'go-xx-example',
-  {
-    order: 17,
-    level: 'production',
-    concept: 'Example',
-    title: 'Example chapter',
-    subtitle: 'One line for the cover and chapter intro.',
-    minutes: 8,
-    objectives: ['What the reader can do afterwards.'],
-    // labId: 'slice', // optional: embeds LAB_META entry for this chapter before the checkpoint
-    checkpoint: { question: '…', options: ['A', 'B'], answer: 0, explanation: '…' },
-  },
-  [
-    section('some-section', {
-      title: 'Section title',
-      kicker: 'Short label',
-      transcript: `
-First paragraph. When the reader reaches a word like **append**, the code on the right changes.
-
-- Bullet lines become a styled list
-- **bold**, *italic* and \`inline code\` are supported
-
-> Lines starting with "> " render as an under-the-hood note.
-      `,
-      code: {
-        label: 'example.go',
-        initial: `
+section('some-section', {
+  title: 'Section title',
+  transcript: `
+A slice is a three-word header: pointer, \`len\`, and \`cap\`. \`append\` fills spare capacity until length catches capacity.
+  `,
+  code: {
+    label: 'example.go',
+    initial: `
 s := make([]int, 0, 2)
 s = append(s, 1)
-        `,
-        steps: [
-          {
-            at: 'append',              // trigger phrase in the transcript, in reading order
-            edit: [after('s = append(s, 1)', 's = append(s, 2) // fills capacity')],
-            note: 'Annotation shown under the code while this frame is active.',
-            tone: 'ok',                // info | ok | warn | err
-            cursor: 'fills capacity',
-          },
-          {
-            at: 'capacity',
-            edit: [set('s = append(s, 2)', 's = append(s, 2, 3) // grows: new backing array')],
-            focus: 'all',              // or ['substring'] / omit to spotlight changed lines
-            tone: 'warn',
-            note: 'len == cap, so append reallocates.',
-          },
-        ],
+    `,
+    steps: [
+      {
+        at: 'append', // trigger phrase in the transcript, in reading order
+        focus: ['s = append(s, 1)'],
+        cursor: 'append',
+        note: 'One sentence annotation shown under the code.',
       },
-    }),
-  ],
-);
+      {
+        at: 'capacity',
+        edit: [set('s = append(s, 1)', 's = append(s, 1, 2, 3) // len == cap: reallocates')],
+        note: 'Two extra elements do not fit; append allocates.',
+        tone: 'warn',
+      },
+    ],
+  },
+})
 ```
 
-Content rules:
+Content rules enforced by `npm run check:content` and `tests/content.spec.ts`:
 
-- **Every step trigger must exist in the transcript, in reading order.** `npm run check:content` fails on a missing/out-of-order trigger, a failed edit match, an unmatched focus/cursor pattern, duplicate ids, empty transcripts, invalid checkpoint answers, or sections without code/demo. It also checks each chapter has at least 5 sections, at least 3 animated-code sections, exactly one checkpoint and the expected lab section when `labId` is set.
-- **Edit helpers**: `set(find, replacement)` replaces the first line containing `find`; `after`/`before` insert at the anchor's indentation when lines have no leading whitespace; `drop(find)` removes; `append`/`prepend` add at the ends. Write deeper indentation explicitly (leading whitespace is preserved verbatim). Lines must not contain embedded newlines.
-- **Transcripts** are markdown-lite: paragraphs separated by blank lines, `- ` bullets, `> ` notes, inline `` `code` ``, `**bold**`, `*italic*`. Triggers are matched against the plain text (markup stripped), case-insensitively, on word boundaries.
-- **Labs** are React simulators in `src/labs/` registered in `src/labs/registry.tsx`; their metadata + embedded transcript live in `src/content/labs-meta.ts` with `chapterId`. A chapter embeds a lab through `labId`; the lab section id is `lab-<labId>`. `memory` is intentionally embedded in both `go-11-memory` and `go-15-pitfalls`.
-- **No audio/TTS/voiceover** files or placeholders. Timing is deterministic pseudo-timing from transcripts.
-- **No 3D libraries** (`three`, `@react-three/*`, `drei`) and no runtime CDN/font fetches; syntax highlighting is local (`src/lib/highlight.ts`) and fonts are bundled locally (OpenMono + Inter).
+- **Prose**: 8–70 words per transcript (target ~20–45; book average ≤ 45), plain paragraphs only — no bullets, no “under the hood” notes, no roadmap dumps.
+- **Animation**: 1–4 steps per animated section (2–4 is typical). Every `at` trigger must exist in the transcript in reading order. Failed edit matches, unmatched focus/cursor patterns and timing collisions fail the check.
+- **Editing helpers**: `set(find, replacement)` replaces the first line containing `find`; `after`/`before` insert at the anchor’s indentation when lines have no leading whitespace; `drop(find)` removes; `append`/`prepend` add at the ends. Lines must not contain embedded newlines.
+- **Chapter shape**: ≥ 5 sections, ≥ 3 animated-code sections, exactly one checkpoint and the expected lab section when `labId` is set. Checkpoints and embedded lab sections (`lab-<labId>`) are appended by `chapterSpecsToCompiled`.
+- **Labs**: React simulators in `src/labs/`, registered in `src/labs/registry.tsx`; metadata + short transcript in `src/content/labs-meta.ts` with `chapterId`. `memory` is intentionally embedded in both `go-11-memory` and `go-15-pitfalls`.
+- **No audio/TTS/voiceover** files or placeholders. **No 3D libraries.** No runtime CDN/font fetches; syntax highlighting is local and fonts are bundled.
 
 ## Design
 
-Near-black surfaces (`#0c0c0c` / `#0a0a0a` stage), `#fafafa` ink, hairline rules, square edges, 11px OpenMono annotations, Inter prose, and a switchable accent defaulting to `#4F8BFF`. The cover reuses the WaveField canvas behind a terminal prompt and the Go wordmark. Chapter pages are full-viewport split screens with an internal prose scroller, a scrolling stage and a fixed transport; mobile stacks the stage above the prose with a compact transport. Focus-visible outlines, semantic landmarks, labels on icon buttons and reduced-motion support are included.
+Pure black `#000` ground, warm off-white `#f1efe8` text, hairline `#222` borders, square edges, one mono typography system (Commit Mono, variable weights), and a single restrained accent — Go blue `#4F8BFF` — for syntax highlights, focus bars, progress rings and active states. The cover is a narrow centered column (~752px) with a dot-grid badge, one-line intro, chapter rows with progress rings and a Continue action. Chapter pages are near-fullscreen splits with minimal top bars, popover overlays, a slim bottom transport and generous negative space. No cards, gradients, shadows or color-swatch chrome.
+
+**Font**: Commit Mono variable (`src/assets/fonts/commitmono-variable.woff2`) by Eigil Nikolajsen, MIT licensed. The license text is bundled at `src/assets/fonts/CommitMono-LICENSE.txt`.
 
 ## Deploy
 
-`.github/workflows/deploy.yml` runs on pushes to `main`, pull requests and manual dispatch. The `verify` job runs `npm ci`, `npm run check:content`, `npm run typecheck`, `npm run build`, installs Playwright Chromium and runs `npm run test:e2e`; it then uploads `dist/` as the Pages artifact. The `deploy` job publishes to GitHub Pages only from `main` after `verify` passes. The portfolio Study Books landing page links here via `https://abeb.tech/study/go/`.
+`.github/workflows/deploy.yml` runs on pushes to `main`, pull requests and manual dispatch. The `verify` job runs `npm ci`, `npm run check:content`, `npm run typecheck`, `npm run build`, installs Playwright Chromium and runs `npm run test:e2e`, then uploads `dist/` as the Pages artifact. The `deploy` job publishes to GitHub Pages only from `main` after `verify` passes. The portfolio Study Books landing page links here via `https://abeb.tech/study/go/`.

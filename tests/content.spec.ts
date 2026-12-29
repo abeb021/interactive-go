@@ -10,6 +10,9 @@ import {
   wordState,
 } from '../src/content';
 
+const MAX_WORDS = 70;
+const MAX_STEPS = 4;
+
 test.describe('book content contract', () => {
   test('all chapters and sections compile without authoring issues', () => {
     expect(CONTENT_ISSUES, JSON.stringify(CONTENT_ISSUES, null, 2)).toEqual([]);
@@ -20,7 +23,8 @@ test.describe('book content contract', () => {
     expect(stats.labSections).toBe(8);
     expect(stats.checkpoints).toBe(16);
     expect(stats.labs).toBe(7);
-    expect(stats.steps).toBeGreaterThanOrEqual(500);
+    expect(stats.steps).toBeGreaterThanOrEqual(170);
+    expect(stats.steps).toBeLessThanOrEqual(86 * MAX_STEPS);
   });
 
   test('every chapter follows the guided chapter shape', () => {
@@ -39,20 +43,23 @@ test.describe('book content contract', () => {
       expect(last.demo?.kind, `${chapter.id} ends with checkpoint`).toBe('checkpoint');
       expect(demoSections.length, chapter.id).toBe(chapter.labId ? 2 : 1);
       for (const section of chapter.sections) {
-        expect(section.words.length, `${chapter.id}/${section.id} transcript`).toBeGreaterThan(10);
-        expect(section.duration, `${chapter.id}/${section.id} duration`).toBeGreaterThan(1500);
+        const where = `${chapter.id}/${section.id}`;
+        expect(section.words.length, `${where} transcript`).toBeGreaterThanOrEqual(8);
+        expect(section.words.length, `${where} transcript too long`).toBeLessThanOrEqual(MAX_WORDS);
+        expect(section.blocks.every((block) => block.kind === 'p'), `${where} plain prose`).toBe(true);
+        expect(section.duration, `${where} duration`).toBeGreaterThan(1500);
         if (section.code) {
           const frames = section.code.frames;
-          expect(frames.length, `${chapter.id}/${section.id} frames`).toBeGreaterThanOrEqual(3);
+          const steps = frames.length - 1;
+          expect(steps, `${where} step count`).toBeGreaterThanOrEqual(1);
+          expect(steps, `${where} step count`).toBeLessThanOrEqual(MAX_STEPS);
           for (let i = 1; i < frames.length; i += 1) {
-            expect(frames[i].at, `${chapter.id}/${section.id} frame order`).toBeGreaterThan(
-              frames[i - 1].at,
-            );
+            expect(frames[i].at, `${where} frame order`).toBeGreaterThan(frames[i - 1].at);
             expect(frames[i].at).toBeLessThanOrEqual(section.duration);
           }
           for (const frame of frames) {
             for (const line of frame.lines) {
-              expect(line.text.includes('\n'), `${chapter.id}/${section.id} newline in line`).toBe(false);
+              expect(line.text.includes('\n'), `${where} newline in line`).toBe(false);
             }
           }
         }
@@ -61,6 +68,21 @@ test.describe('book content contract', () => {
     for (const lab of LAB_META) {
       expect(chapterIds.has(lab.chapterId), `lab ${lab.id} host chapter`).toBe(true);
     }
+  });
+
+  test('prose stays short and conversational', () => {
+    const counts = CHAPTERS.flatMap((chapter) =>
+      chapter.sections.map((section) => section.words.length),
+    );
+    const average = counts.reduce((sum, count) => sum + count, 0) / counts.length;
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(8);
+    expect(Math.max(...counts)).toBeLessThanOrEqual(MAX_WORDS);
+    expect(average).toBeLessThanOrEqual(45);
+    const allSteps = CHAPTERS.flatMap((chapter) =>
+      chapter.sections.filter((section) => section.code).map((section) => section.code!.frames.length - 1),
+    );
+    expect(Math.min(...allSteps)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...allSteps)).toBeLessThanOrEqual(MAX_STEPS);
   });
 
   test('every lab is embedded in a chapter section', () => {
@@ -95,7 +117,6 @@ test.describe('book content contract', () => {
     expect(wordState(a.words[0], 0)).toBe('active');
     expect(wordState(a.words[0], a.duration)).toBe('past');
     expect(wordState(a.words[0], -1)).toBe('upcoming');
-    // Every frame resolves to the latest step whose trigger time has passed.
     const section = CHAPTERS[0].sections.find((item) => item.code && item.code.frames.length > 0)!;
     const code = section.code!;
     expect(frameAt(code, 0)).toBe(0);
