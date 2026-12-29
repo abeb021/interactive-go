@@ -337,6 +337,16 @@ code.inline-code {
   z-index: 0;
 }
 
+.wave-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .cover-hero-inner {
   position: relative;
   z-index: 1;

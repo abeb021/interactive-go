@@ -3,8 +3,7 @@ import { BOOK } from '../book';
 import type { CompiledChapter, Level } from '../content/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { chapterHash } from '../hooks/useHashRoute';
-import { DotGrid } from './DotGrid';
-import { GoBadge } from './GoBadge';
+import WaveField from './WaveField';
 import { ArrowRightIcon } from './icons';
 
 function seenCount(chapter: CompiledChapter, progress: ProgressState): number {
@@ -69,10 +68,7 @@ export function Home({
   return (
     <div className="cover-column">
       <section className="cover-hero" aria-label="Go study book">
-        <DotGrid ambient />
-        <div className="cover-hero-inner">
-          <GoBadge />
-        </div>
+        <WaveField accent="#4f8bff" />
       </section>
 
       <section className="cover-intro">

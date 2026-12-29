@@ -531,23 +531,52 @@
 
 .code-caret {
   position: absolute;
-  top: 0.14em;
-  bottom: 0.14em;
+  left: 0;
+  top: 0;
+  z-index: 5;
   width: 2px;
-  background: var(--link);
-  box-shadow: 0 0 10px rgba(79, 139, 255, 0.8);
-  animation: code-caret-blink 1.05s steps(1) infinite;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff 0%, #b7ceff 38%, var(--link) 100%);
+  box-shadow:
+    0 0 10px rgba(79, 139, 255, 0.95),
+    0 0 26px rgba(79, 139, 255, 0.45);
   pointer-events: none;
+  opacity: 0;
+  transform-origin: top center;
+  will-change: transform, height, opacity;
 }
 
-@keyframes code-caret-blink {
+.code-caret::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #ffffff 0 20%, #9dbdff 45%, var(--link) 75%);
+  box-shadow:
+    0 0 8px rgba(255, 255, 255, 0.85),
+    0 0 16px rgba(79, 139, 255, 0.9);
+  animation: code-caret-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes code-caret-pulse {
   0%,
-  55% {
+  100% {
+    transform: translateX(-50%) scale(0.85);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateX(-50%) scale(1.2);
     opacity: 1;
   }
-  56%,
-  100% {
-    opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-caret::before {
+    animation: none;
   }
 }
 

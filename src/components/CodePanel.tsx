@@ -12,6 +12,14 @@ function displayColumn(text: string, column: number): number {
   return expandTabs(text.slice(0, column)).length;
 }
 
+let measureContext: CanvasRenderingContext2D | null = null;
+function measureCharWidth(font: string): number {
+  if (!measureContext) measureContext = document.createElement('canvas').getContext('2d');
+  if (!measureContext) return 8;
+  measureContext.font = font;
+  return measureContext.measureText('0000000000').width / 10;
+}
+
 function CodeLineView({
   line,
   frame,
@@ -23,14 +31,12 @@ function CodeLineView({
 }) {
   const text = expandTabs(line.text);
   const tokens = useMemo(() => tokenizeLine(text, lang), [text, lang]);
-  const cursor = frame.cursor && frame.cursor.lineId === line.id ? frame.cursor : null;
   const classes = [
     'code-line',
     text.trim() === '' ? 'is-blank' : '',
     line.changed ? 'is-changed' : '',
     line.focused ? 'is-focused' : '',
     line.focused === false && frame.focusIds.length > 0 ? 'is-dimmed' : '',
-    cursor ? 'has-cursor' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -46,13 +52,6 @@ function CodeLineView({
               {token.text}
             </span>
           ))
-        )}
-        {cursor && (
-          <span
-            className="code-caret"
-            style={{ left: `${displayColumn(line.text, cursor.column)}ch` }}
-            aria-hidden="true"
-          />
         )}
       </code>
     </div>
@@ -72,6 +71,8 @@ export function CodePanel({
   const frame = code.frames[safeIndex];
   const listRef = useRef<HTMLDivElement>(null);
   const topCache = useRef<Map<string, number>>(new Map());
+  const cursorRef = useRef<HTMLSpanElement>(null);
+  const cursorPrev = useRef<{ x: number; y: number; h: number } | null>(null);
 
   // FLIP: lines that survive a frame keep their DOM node and glide to their new row.
   useLayoutEffect(() => {
@@ -94,6 +95,73 @@ export function CodePanel({
       }
     });
     topCache.current = nextTops;
+  }, [frame, reducedMotion]);
+
+  // The caret is one persistent element that glides between changed lines/tokens.
+  useLayoutEffect(() => {
+    const container = listRef.current;
+    const caret = cursorRef.current;
+    if (!container || !caret) return;
+    const cursorLine = frame.cursor
+      ? frame.lines.find((line) => line.id === frame.cursor!.lineId)
+      : undefined;
+    const fallback =
+      frame.lines.find((line) => line.changed) ??
+      frame.lines.find((line) => line.focused) ??
+      frame.lines[0];
+    const target = cursorLine
+      ? {
+          id: cursorLine.id,
+          column: Math.min(cursorLine.text.length, frame.cursor!.column),
+        }
+      : fallback
+        ? { id: fallback.id, column: fallback.text.length }
+        : null;
+    if (!target) {
+      caret.style.opacity = '0';
+      return;
+    }
+    const lineBox = container.querySelector<HTMLElement>(`[data-line-id="${target.id}"]`);
+    const textEl = lineBox?.querySelector<HTMLElement>('.code-text');
+    if (!lineBox || !textEl) {
+      caret.style.opacity = '0';
+      return;
+    }
+    const sourceLine = frame.lines.find((line) => line.id === target.id);
+    const column = Math.max(0, displayColumn(sourceLine?.text ?? '', target.column));
+    const containerRect = container.getBoundingClientRect();
+    const lineRect = lineBox.getBoundingClientRect();
+    const textRect = textEl.getBoundingClientRect();
+    const style = getComputedStyle(textEl);
+    const ch = measureCharWidth(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`);
+    const x = textRect.left - containerRect.left + column * ch;
+    const y = lineRect.top - containerRect.top + lineRect.height * 0.14;
+    const h = lineRect.height * 0.72;
+    const previous = cursorPrev.current;
+
+    caret.style.opacity = '1';
+    caret.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    caret.style.height = `${h}px`;
+    if (!reducedMotion) {
+      if (previous && (Math.abs(previous.x - x) > 0.5 || Math.abs(previous.y - y) > 0.5)) {
+        caret.animate(
+          [
+            { transform: `translate3d(${previous.x}px, ${previous.y}px, 0)`, height: `${previous.h}px`, opacity: 0.6 },
+            { transform: `translate3d(${x}px, ${y}px, 0)`, height: `${h}px`, opacity: 1 },
+          ],
+          { duration: 440, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      } else if (!previous) {
+        caret.animate(
+          [
+            { opacity: 0, transform: `translate3d(${x}px, ${y}px, 0) scaleY(0.4)` },
+            { opacity: 1, transform: `translate3d(${x}px, ${y}px, 0) scaleY(1)` },
+          ],
+          { duration: 260, easing: 'cubic-bezier(0.34, 1.42, 0.64, 1)' },
+        );
+      }
+    }
+    cursorPrev.current = { x, y, h };
   }, [frame, reducedMotion]);
 
   const statusNote =
@@ -120,6 +188,7 @@ export function CodePanel({
               <CodeLineView key={line.id} line={line} frame={frame} lang={code.lang} />
             ))
           )}
+          <span ref={cursorRef} className="code-caret" aria-hidden="true" />
         </div>
       </div>
       <figcaption className="code-status" aria-live="polite">

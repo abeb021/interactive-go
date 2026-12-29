@@ -32,7 +32,7 @@ test.describe('interactive Go study book', () => {
     const errors = watchErrors(page);
     await page.goto('/#/');
     await expect(page.locator('.topbar-brand')).toHaveText('Go');
-    await expect(page.locator('.go-badge')).toBeVisible();
+    await expect(page.locator('canvas.wave-field')).toBeVisible();
     await expect(page.locator('.cover-intro-title')).toHaveText('Short, semi-interactive Go lessons');
     await expect(page.locator('.cover-intro-sub')).toContainText('saved locally in your browser');
     await expect(page.locator('.chapter-row')).toHaveCount(16);
@@ -42,12 +42,12 @@ test.describe('interactive Go study book', () => {
     const continueHref = await page.getByTestId('continue-link').getAttribute('href');
     expect(continueHref).toMatch(/^#\/lesson\/go-01-toolchain\//);
 
-    // No inherited hero chrome: no wave canvas, KPI stats, typewriter, or color swatches.
-    await expect(page.locator('.wave-field')).toHaveCount(0);
+    // No inherited hero chrome: no badge, KPI stats, typewriter, or color swatches.
+    await expect(page.locator('.go-badge')).toHaveCount(0);
     await expect(page.locator('.hero-name')).toHaveCount(0);
     await expect(page.locator('.color-picker')).toHaveCount(0);
     await expect(page.locator('.hero-stats')).toHaveCount(0);
-    await expect(page.locator('canvas.dot-grid')).not.toHaveCount(0);
+    await expect(page.locator('.cover-hero canvas.dot-grid')).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
     await page.getByTestId('continue-link').click();
@@ -206,7 +206,7 @@ test.describe('interactive Go study book', () => {
     await page.keyboard.press('g');
     await page.keyboard.press('h');
     await expect(page).toHaveURL(/#\/$/);
-    await expect(page.locator('.go-badge')).toBeVisible();
+    await expect(page.locator('canvas.wave-field')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
