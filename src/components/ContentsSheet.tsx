@@ -1,24 +1,26 @@
 import { useEffect, useRef } from 'react';
 import { BOOK } from '../book';
-import type { LabEntry, Lesson, Level } from '../data/types';
+import type { CompiledChapter, LabEntry, Level } from '../content/types';
+import type { ProgressState } from '../hooks/useProgress';
 import type { Route } from '../hooks/useHashRoute';
+import { chapterHash } from '../hooks/useHashRoute';
 
 export function ContentsSheet({
   open,
   onClose,
-  lessons,
+  chapters,
   levels,
   labs,
   route,
-  completed,
+  progress,
 }: {
   open: boolean;
   onClose: () => void;
-  lessons: Lesson[];
+  chapters: CompiledChapter[];
   levels: Level[];
   labs: Record<string, LabEntry>;
   route: Route;
-  completed: Record<string, true>;
+  progress: ProgressState;
 }) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -34,7 +36,9 @@ export function ContentsSheet({
         return;
       }
       if (event.key !== 'Tab' || !sheetRef.current) return;
-      const focusable = sheetRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      const focusable = sheetRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled])',
+      );
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -55,9 +59,9 @@ export function ContentsSheet({
   }, [open, onClose]);
 
   const labList = Object.values(labs);
-  const activeLesson = route.name === 'lesson' ? route.id : '';
+  const activeChapter = route.name === 'lesson' ? route.id : '';
   const activeLab = route.name === 'lab' ? route.id : '';
-  const doneCount = lessons.filter((lesson) => completed[lesson.id]).length;
+  const doneCount = chapters.filter((chapter) => progress.completed[chapter.id]).length;
 
   return (
     <div
@@ -73,7 +77,7 @@ export function ContentsSheet({
         <div className="contents-sheet-head">
           <div>
             <div className="anno anno-weak">
-              contents // {BOOK.title.toLowerCase()} · {lessons.length} lessons · {doneCount} done
+              contents // {BOOK.title.toLowerCase()} · {chapters.length} chapters · {doneCount} complete
             </div>
             <p className="contents-title">
               {BOOK.title} <span className="anno anno-weak">study book</span>
@@ -87,8 +91,8 @@ export function ContentsSheet({
         <div className="contents-columns">
           <div className="contents-col">
             {levels.map((level) => {
-              const items = lessons
-                .filter((lesson) => lesson.level === level.id)
+              const items = chapters
+                .filter((chapter) => chapter.level === level.id)
                 .sort((a, b) => a.order - b.order);
               if (!items.length) return null;
               return (
@@ -96,28 +100,28 @@ export function ContentsSheet({
                   <h3 className="contents-group-title">
                     <span className="contents-group-code">{level.code}</span> {level.name}
                     <span className="anno anno-weak">
-                      {items.filter((l) => completed[l.id]).length}/{items.length}
+                      {items.filter((chapter) => progress.completed[chapter.id]).length}/{items.length}
                     </span>
                   </h3>
-                  <nav className="contents-list" aria-label={`${level.name} lessons`}>
-                    {items.map((lesson, index) => {
-                      const done = Boolean(completed[lesson.id]);
+                  <nav className="contents-list" aria-label={`${level.name} chapters`}>
+                    {items.map((chapter) => {
+                      const done = Boolean(progress.completed[chapter.id]);
+                      const resumeId = progress.resume[chapter.id]?.sectionId;
+                      const seen = (progress.visited[chapter.id] ?? []).length;
                       return (
                         <a
-                          key={lesson.id}
-                          href={`#/lesson/${lesson.id}`}
-                          className={`${activeLesson === lesson.id ? 'is-active' : ''}${
+                          key={chapter.id}
+                          href={chapterHash(chapter.id, done ? undefined : resumeId)}
+                          className={`${activeChapter === chapter.id ? 'is-active' : ''}${
                             done ? ' is-done' : ''
                           }`}
-                          aria-current={activeLesson === lesson.id ? 'page' : undefined}
+                          aria-current={activeChapter === chapter.id ? 'page' : undefined}
                           onClick={onClose}
                         >
-                          <span className="n">
-                            [{String(index + 1).padStart(2, '0')}]
-                          </span>
-                          <span className="t">{lesson.title}</span>
+                          <span className="n">[{String(chapter.order).padStart(2, '0')}]</span>
+                          <span className="t">{chapter.title}</span>
                           <span className="d">
-                            {done ? 'done' : `${lesson.minutes}m`}
+                            {done ? 'done ✓' : seen > 0 ? `${seen}/${chapter.sections.length}` : `${chapter.minutes}m`}
                           </span>
                         </a>
                       );

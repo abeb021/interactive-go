@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import type { LabEntry, Lesson, Level } from '../data/types';
+import type { CompiledChapter, LabEntry, Level } from '../content/types';
+import { chapterHash } from '../hooks/useHashRoute';
 import { PlateHead } from './PlateHead';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -22,8 +23,8 @@ export function LabsPage({
           </div>
           <h1 className="lesson-title">Interactive labs</h1>
           <p className="lead">
-            Sandboxes for the mechanisms behind the lessons. Change parameters, step through
-            time, and watch how the system responds.
+            Sandboxes for the mechanisms behind the chapters. Each lab also lives inside its chapter as
+            an embedded practice section — open it here for full-screen room to experiment.
           </p>
         </div>
       </section>
@@ -55,19 +56,19 @@ export function LabPage({
   lab,
   labs,
   levels,
-  lessons,
+  chapters,
 }: {
   lab: LabEntry;
   labs: Record<string, LabEntry>;
   levels: Level[];
-  lessons: Lesson[];
+  chapters: CompiledChapter[];
 }) {
   const labList = useMemo(() => Object.values(labs), [labs]);
   const index = labList.findIndex((item) => item.id === lab.id);
   const prev = index > 0 ? labList[index - 1] : null;
   const next = index >= 0 && index < labList.length - 1 ? labList[index + 1] : null;
   const level = levels.find((item) => item.id === lab.level);
-  const related = lessons.filter((lesson) => lesson.labId === lab.id);
+  const related = chapters.filter((chapter) => chapter.labId === lab.id);
   const Component = lab.component;
   return (
     <div className="lab-page">
@@ -85,11 +86,15 @@ export function LabPage({
           <p className="lead">{lab.blurb}</p>
           {related.length > 0 && (
             <div className="lab-related">
-              <span className="anno anno-weak">related lessons</span>
+              <span className="anno anno-weak">embedded in</span>
               <div className="filter-chips">
-                {related.map((lesson) => (
-                  <a className="chip" key={lesson.id} href={`#/lesson/${lesson.id}`}>
-                    {pad2(lesson.order)} · {lesson.title}
+                {related.map((chapter) => (
+                  <a
+                    className="chip"
+                    key={chapter.id}
+                    href={chapterHash(chapter.id, `lab-${lab.id}`)}
+                  >
+                    {pad2(chapter.order)} · {chapter.title}
                   </a>
                 ))}
               </div>
