@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { CompiledCode, CompiledFrame, CompiledLine } from '../content/types';
 import { tokenizeLine } from '../lib/highlight';
 
@@ -12,23 +12,13 @@ function displayColumn(text: string, column: number): number {
   return expandTabs(text.slice(0, column)).length;
 }
 
-function frameAriaLabel(code: CompiledCode, frame: CompiledFrame): string {
-  const total = code.frames.length;
-  const trigger = frame.trigger ? `, triggered on ${frame.trigger}` : '';
-  return `${code.label} code sample, step ${frame.index + 1} of ${total}${trigger}`;
-}
-
 function CodeLineView({
   line,
-  index,
   frame,
-  reducedMotion,
   lang,
 }: {
   line: CompiledLine;
-  index: number;
   frame: CompiledFrame;
-  reducedMotion: boolean;
   lang: string;
 }) {
   const text = expandTabs(line.text);
@@ -36,6 +26,7 @@ function CodeLineView({
   const cursor = frame.cursor && frame.cursor.lineId === line.id ? frame.cursor : null;
   const classes = [
     'code-line',
+    text.trim() === '' ? 'is-blank' : '',
     line.changed ? 'is-changed' : '',
     line.focused ? 'is-focused' : '',
     line.focused === false && frame.focusIds.length > 0 ? 'is-dimmed' : '',
@@ -46,9 +37,6 @@ function CodeLineView({
 
   return (
     <div className={classes} data-line-id={line.id}>
-      <span className="code-gutter" aria-hidden="true">
-        {String(index + 1).padStart(2, ' ')}
-      </span>
       <code className="code-text">
         {tokens.length === 0 ? (
           <span> </span>
@@ -61,13 +49,12 @@ function CodeLineView({
         )}
         {cursor && (
           <span
-            className={`code-caret${reducedMotion ? ' is-static' : ''}`}
+            className="code-caret"
             style={{ left: `${displayColumn(line.text, cursor.column)}ch` }}
             aria-hidden="true"
           />
         )}
       </code>
-      {line.changed && <span className="code-change-mark" aria-hidden="true" />}
     </div>
   );
 }
@@ -85,10 +72,8 @@ export function CodePanel({
   const frame = code.frames[safeIndex];
   const listRef = useRef<HTMLDivElement>(null);
   const topCache = useRef<Map<string, number>>(new Map());
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<number | null>(null);
 
-  // FLIP: when a line is inserted or removed, surviving lines glide to their new position.
+  // FLIP: lines that survive a frame keep their DOM node and glide to their new row.
   useLayoutEffect(() => {
     const container = listRef.current;
     if (!container) return;
@@ -103,96 +88,43 @@ export function CodePanel({
       if (!reducedMotion && previous !== undefined && previous !== top) {
         node.style.transition = 'none';
         node.style.transform = `translateY(${previous - top}px)`;
-        // Force layout so the next transform transition starts from the old position.
         void node.offsetHeight;
-        node.style.transition = 'transform 340ms var(--ease-out)';
+        node.style.transition = 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)';
         node.style.transform = '';
       }
     });
     topCache.current = nextTops;
   }, [frame, reducedMotion]);
 
-  useEffect(() => {
-    setCopied(false);
-  }, [safeIndex]);
-
-  useEffect(
-    () => () => {
-      if (copyTimer.current) window.clearTimeout(copyTimer.current);
-    },
-    [],
-  );
-
-  const copy = async () => {
-    const source = frame.lines.map((line) => line.text).join('\n');
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(source);
-      } else {
-        const area = document.createElement('textarea');
-        area.value = source;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        document.body.removeChild(area);
-      }
-      setCopied(true);
-      if (copyTimer.current) window.clearTimeout(copyTimer.current);
-      copyTimer.current = window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const statusNote =
     frame.note ??
     (frame.index === 0
-      ? 'Initial snapshot. Press play to follow the transcript, or step through the changes.'
-      : `Triggered on “${frame.trigger}”.`);
+      ? 'Press play to read along, or step through with ← and →.'
+      : 'Watch the highlighted change.');
 
   return (
     <figure className="code-panel" data-tone={frame.tone ?? 'info'}>
-      <div className="code-panel-head">
-        <span className="code-panel-label">
-          <span className="code-panel-dot" aria-hidden="true" />
-          {code.label}
-        </span>
-        <span className="code-panel-meta">
-          step {frame.index + 1}/{code.frames.length}
-          <button type="button" className="code-copy" onClick={copy} aria-label="Copy current code snapshot">
-            {copied ? 'copied ✓' : 'copy'}
-          </button>
-        </span>
-      </div>
-      <div className="code-scroll" tabIndex={0} role="group" aria-label={frameAriaLabel(code, frame)}>
+      <div
+        className="code-scroll"
+        tabIndex={0}
+        role="group"
+        aria-label={`${code.label} code sample, step ${frame.index + 1} of ${code.frames.length}`}
+      >
         <div className="code-lines" ref={listRef} aria-hidden="true">
           {frame.lines.length === 0 ? (
-            <div className="code-line code-line-empty">
-              <span className="code-gutter"> </span>
-              <code className="code-text tok-plain">// empty</code>
+            <div className="code-line">
+              <code className="code-text tok-com">// empty</code>
             </div>
           ) : (
-            frame.lines.map((line, index) => (
-              <CodeLineView
-                key={line.id}
-                line={line}
-                index={index}
-                frame={frame}
-                reducedMotion={reducedMotion}
-                lang={code.lang}
-              />
+            frame.lines.map((line) => (
+              <CodeLineView key={line.id} line={line} frame={frame} lang={code.lang} />
             ))
           )}
         </div>
       </div>
       <figcaption className="code-status" aria-live="polite">
-        <span className="code-status-kind">
-          {frame.index === 0 ? 'base' : `step ${frame.index + 1}/${code.frames.length}`}
-          {frame.label ? ` · ${frame.label}` : ''}
-        </span>
-        <span className="code-status-note">{statusNote}</span>
+        <span className="code-status-marker" aria-hidden="true" />
+        <span className="code-status-text">{statusNote}</span>
       </figcaption>
     </figure>
   );

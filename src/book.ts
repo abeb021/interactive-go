@@ -1,20 +1,12 @@
 export const BOOK = {
   id: 'go',
   title: 'Go',
-  wordmark: 'go',
-  suffix: '.study',
-  tagline: 'Interactive study book',
-  promptUser: 'abeb@nixos',
-  promptPath: '~/study/go',
-  command: 'study go',
-  heroRoles: ['goroutines', 'channels', 'slices', 'interfaces', 'the scheduler', 'HTTP services'],
-  heroLede:
-    'A hands-on study book for Go: step through the language and runtime internals — slices, interfaces, the GMP scheduler, channels, context and memory — then apply them in production services with live simulators.',
+  tagline: 'Short, semi-interactive Go lessons',
+  lede: 'Free, open source, and saved locally in your browser.',
   repoUrl: 'https://github.com/abeb021/interactive-go',
   portfolioUrl: 'https://abeb.tech',
   author: 'Albert',
   progressKey: 'study-progress-go',
-  accentKey: 'study-accent-go',
   defaultAccent: '#4F8BFF',
   notFoundTitle: 'Goroutine exited early.',
 } as const;
