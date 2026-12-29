@@ -182,16 +182,17 @@ test.describe('interactive Go study book', () => {
     await expect(page.getByTestId('section-count')).toHaveText('03 / 08');
     await page.keyboard.press('j');
     await expect(page.getByTestId('section-count')).toHaveText('04 / 08');
-    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('section-count')).toHaveText('05 / 08');
-    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowUp');
     await expect(page.getByTestId('section-count')).toHaveText('04 / 08');
 
-    // Alt+arrows step the code animation.
+    // Left/right iterate the code animation inside the current block.
     await expect(page.getByTestId('step-label')).toHaveText('step 1/7');
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('step-label')).toHaveText('step 2/7');
-    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(page.getByTestId('section-count')).toHaveText('04 / 08');
+    await page.keyboard.press('ArrowLeft');
     await expect(page.getByTestId('step-label')).toHaveText('step 1/7');
 
     // G jumps to the checkpoint, gg returns to the first section.
@@ -391,7 +392,7 @@ test.describe('reduced motion', () => {
     await page.getByTestId('step-forward').click();
     await expect(page.getByTestId('step-label')).toHaveText('step 2/7');
     await expect(page.locator('.transcript-section.is-active .tx-word.is-active')).toHaveCount(1);
-    await page.keyboard.press('Alt+ArrowRight');
+    await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('step-label')).toHaveText('step 3/7');
     expect(errors).toEqual([]);
   });

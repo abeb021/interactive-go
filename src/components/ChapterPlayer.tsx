@@ -420,15 +420,27 @@ export function ChapterPlayer({
       if (pendingG) gAt = 0;
 
       switch (event.key) {
-        case 'j':
-        case 'ArrowDown':
         case 'ArrowRight':
+          event.preventDefault();
+          actions.stepForward();
+          break;
+        case 'ArrowLeft':
+          event.preventDefault();
+          actions.stepBack();
+          break;
+        case 'ArrowDown':
+          event.preventDefault();
+          actions.nextSection();
+          break;
+        case 'ArrowUp':
+          event.preventDefault();
+          actions.prevSection();
+          break;
+        case 'j':
           event.preventDefault();
           actions.nextSection();
           break;
         case 'k':
-        case 'ArrowUp':
-        case 'ArrowLeft':
           event.preventDefault();
           actions.prevSection();
           break;
@@ -671,9 +683,9 @@ export function ChapterPlayer({
               onClick={prevSection}
               disabled={sectionIndex <= 0}
               aria-label="Previous section"
-              title="Previous section (k)"
+              title="Previous block (↑ / k)"
             >
-              ←
+              ↑
             </button>
             <span className="transport-count" data-testid="section-count">
               {String(sectionIndex + 1).padStart(2, '0')} / {String(sectionCount).padStart(2, '0')}
@@ -684,9 +696,9 @@ export function ChapterPlayer({
               onClick={nextSection}
               disabled={sectionIndex >= sectionCount - 1}
               aria-label="Next section"
-              title="Next section (j)"
+              title="Next block (↓ / j)"
             >
-              →
+              ↓
             </button>
           </div>
 
@@ -722,10 +734,10 @@ export function ChapterPlayer({
                 onClick={stepBack}
                 disabled={frames.length === 0 || frameIndex <= 0}
                 aria-label="Previous animation step"
-                title="Previous step (Alt+←)"
+                title="Previous animation step (←)"
                 data-testid="step-back"
               >
-                ⟨
+                ←
               </button>
               <span className="transport-step-label" data-testid="step-label">
                 step {frames.length ? frameIndex + 1 : 0}/{frames.length}
@@ -736,10 +748,10 @@ export function ChapterPlayer({
                 onClick={stepForward}
                 disabled={frames.length === 0 || frameIndex >= frames.length - 1}
                 aria-label="Next animation step"
-                title="Next step (Alt+→)"
+                title="Next animation step (→)"
                 data-testid="step-forward"
               >
-                ⟩
+                →
               </button>
             </div>
             <button
@@ -784,7 +796,7 @@ export function ChapterPlayer({
           </div>
           <span className="transport-time">{formatTime(duration)}</span>
           <span className="transport-hints" aria-hidden="true">
-            <kbd>Space</kbd> play · <kbd>J</kbd>/<kbd>K</kbd> section · <kbd>Alt</kbd>+<kbd>←</kbd>/<kbd>→</kbd> step
+            <kbd>Space</kbd> play · <kbd>↑</kbd>/<kbd>↓</kbd> block · <kbd>←</kbd>/<kbd>→</kbd> step
           </span>
         </div>
       </footer>
@@ -819,10 +831,10 @@ export function ChapterPlayer({
             </div>
             <dl className="shortcuts-grid">
               <div><dt><kbd>Space</kbd></dt><dd>Play or pause the reading timeline</dd></div>
-              <div><dt><kbd>J</kbd> / <kbd>↓</kbd> / <kbd>→</kbd></dt><dd>Next section</dd></div>
-              <div><dt><kbd>K</kbd> / <kbd>↑</kbd> / <kbd>←</kbd></dt><dd>Previous section</dd></div>
-              <div><dt><kbd>Alt</kbd> + <kbd>→</kbd></dt><dd>Next code step</dd></div>
-              <div><dt><kbd>Alt</kbd> + <kbd>←</kbd></dt><dd>Previous code step</dd></div>
+              <div><dt><kbd>↓</kbd> / <kbd>J</kbd></dt><dd>Next block (section)</dd></div>
+              <div><dt><kbd>↑</kbd> / <kbd>K</kbd></dt><dd>Previous block (section)</dd></div>
+              <div><dt><kbd>→</kbd></dt><dd>Next animation step in this block</dd></div>
+              <div><dt><kbd>←</kbd></dt><dd>Previous animation step in this block</dd></div>
               <div><dt><kbd>R</kbd></dt><dd>Restart the current section</dd></div>
               <div><dt><kbd>gg</kbd> / <kbd>Home</kbd></dt><dd>First section</dd></div>
               <div><dt><kbd>G</kbd> / <kbd>End</kbd></dt><dd>Last section (checkpoint)</dd></div>

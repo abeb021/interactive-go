@@ -18,7 +18,7 @@ Built with Vite + React + TypeScript. No backend, no account, no runtime CDN or 
   - Animated code panel: line-level edits with diff-based line identity, FLIP movement, focus dimming, blinking cursor, inline status annotation, local syntax highlighting (Go, shell, Dockerfile, plain text), copy snapshot.
   - Transport with play/pause, previous/next section, restart, animation step back/forward, playback speed, timeline scrubber with step ticks, and time display.
   - Outline drawer with visited markers, embedded-lab/checkpoint badges, and previous/next chapter links.
-  - Keyboard-first controls (below) and a `?` shortcut sheet.
+  - Keyboard-first controls (below) and a `?` shortcut sheet: `←`/`→` iterate the block's animation steps, `↑`/`↓` change block.
   - Progress persistence: per-chapter visited sections, resume position, quiz choice, completion, last chapter. Cover shows chapter progress + Continue.
   - Respects `prefers-reduced-motion`: autoplay timers are disabled and all transitions are instant; manual stepping and scrubbing still work.
 - **7 interactive labs**, each embedded in its chapter as an interactive section and also available standalone:
@@ -36,10 +36,10 @@ Built with Vite + React + TypeScript. No backend, no account, no runtime CDN or 
 | Key | Action |
 | --- | --- |
 | `Space` | Play / pause the reading timeline |
-| `J` / `↓` / `→` | Next section |
-| `K` / `↑` / `←` | Previous section |
-| `Alt` + `→` / `↓` | Next code step |
-| `Alt` + `←` / `↑` | Previous code step |
+| `↓` / `J` | Next block (section) |
+| `↑` / `K` | Previous block (section) |
+| `→` | Next animation step inside the current block |
+| `←` | Previous animation step inside the current block |
 | `R` | Restart current section (and play) |
 | `gg` / `Home` | First section |
 | `G` / `End` | Last section (checkpoint) |
