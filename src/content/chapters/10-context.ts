@@ -8,8 +8,8 @@ export const go10Context: ChapterSpec = chapter(
     level: 'runtime',
     concept: 'Context',
     title: 'Context and cancellation',
-    subtitle: 'Propagate deadlines, cancellation and request-scoped values with context, and always clean up derived contexts.',
-    minutes: 11,
+    subtitle: 'Carry deadlines and cancellation down the call stack.',
+    minutes: 7,
     objectives: [
       'Describe the Context interface and how cancellation propagates down a context tree.',
       'Use WithCancel, WithTimeout and WithDeadline and always release resources with cancel.',
@@ -33,15 +33,7 @@ export const go10Context: ChapterSpec = chapter(
       title: 'Cancellation flows down a tree',
       kicker: 'Context tree',
       transcript: `
-\`context.Context\` is an interface with four methods: \`Deadline() (time.Time, bool)\`, \`Done() <-chan struct{}\`, \`Err() error\` and \`Value(key any) any\`. A context forms a tree: canceling or timing out a parent cancels every derived child, while canceling a child leaves the parent untouched.
-
-\`context.Background()\` is the root for main, servers and tests; \`context.TODO()\` is a placeholder when the right context is not decided yet. Pass contexts down call chains so cancellation, deadlines and request metadata follow the work.
-
-- Done is closed when the context is canceled or times out
-- Err reports context.Canceled or context.DeadlineExceeded
-- Parent cancellation propagates to all derived children
-
-> Done is a receive-only channel, so any number of goroutines can select on it. Cancellation is a broadcast signal, which is why closing the channel is the natural implementation.
+A context carries a deadline, a cancel signal, and request-scoped values down a call chain. Cancel a parent and every child is canceled too. Pass it as the first argument, named \`ctx\`.
       `,
       code: {
         label: 'propagating a context into HTTP',
@@ -61,57 +53,31 @@ func fetch(ctx context.Context, url string) error {
         `,
         steps: [
           {
-            at: 'context.Context',
+            at: 'context',
             focus: ['func fetch(ctx context.Context, url string) error'],
             cursor: 'ctx context.Context',
-            note: 'context.Context is an interface with Deadline, Done, Err and Value. By convention it is the first parameter, named ctx.',
+            note: 'First parameter, named ctx.',
           },
           {
-            at: 'forms a tree',
+            at: 'Cancel a parent',
             edit: [
               append(
                 '',
                 '// main ── WithTimeout ──▶ request ctx ── WithCancel ──▶ query ctx',
-                '// cancel request → request ctx done, query ctx done',
-                '// cancel query   → query ctx done, request ctx still alive',
+                '// cancel request → both children done',
+                '// cancel query   → request ctx still alive',
               ),
             ],
             focus: ['main ── WithTimeout', 'cancel request', 'cancel query'],
             cursor: 'cancel query',
-            note: 'Contexts form a tree. Cancelling or timing out a parent cancels every derived child; cancelling a child leaves the parent untouched.',
+            note: 'Cancellation flows down. Never up.',
           },
           {
-            at: 'Background',
-            edit: [
-              append(
-                '',
-                '// ctx := context.Background() // root for main, servers and tests',
-                '// ctx := context.TODO()       // placeholder until the right context is decided',
-              ),
-            ],
-            focus: ['context.Background() // root', 'context.TODO()'],
-            cursor: 'context.Background()',
-            tone: 'info',
-            note: 'Background is the root context. TODO is a placeholder marking where a real context should be threaded in.',
-          },
-          {
-            at: 'Pass contexts down',
-            focus: ['func fetch(ctx context.Context, url string) error', 'http.NewRequestWithContext(ctx', 'http.DefaultClient.Do(req)'],
+            at: 'first argument',
+            focus: ['func fetch', 'http.NewRequestWithContext(ctx, http.MethodGet, url, nil)'],
             cursor: 'http.NewRequestWithContext',
-            note: 'Pass ctx down the call chain. NewRequestWithContext binds the HTTP request to it, so cancellation aborts the call.',
-          },
-          {
-            at: 'Done is closed',
-            focus: ['// cancel request', '// cancel query', 'http.NewRequestWithContext(ctx'],
-            cursor: 'request ctx done',
             tone: 'ok',
-            note: 'Done() is closed when the context is cancelled or times out. Err() then reports context.Canceled or context.DeadlineExceeded.',
-          },
-          {
-            at: 'receive-only channel',
-            focus: 'all',
-            tone: 'info',
-            note: 'Done is a receive-only channel, so any number of goroutines can select on it. Cancellation is a broadcast signal — closing the channel is the natural implementation.',
+            note: 'Pass ctx along so the request honors cancellation.',
           },
         ],
       },
@@ -120,15 +86,7 @@ func fetch(ctx context.Context, url string) error {
       title: 'WithCancel, WithTimeout and WithDeadline',
       kicker: 'Deriving contexts',
       transcript: `
-\`context.WithCancel(parent)\` returns a child context and a \`CancelFunc\`. \`WithTimeout\` adds a relative duration and \`WithDeadline\` an absolute time. Canceling the child closes its Done channel, stops its timer and releases resources; canceling an already-canceled context is safe.
-
-Always call the cancel function, typically with \`defer cancel()\` immediately after creation, even if the operation succeeds quickly or the context already timed out. Skipping it leaks timer resources until the deadline fires. Check \`ctx.Err()\` to distinguish explicit cancellation from a deadline.
-
-- Always defer cancel to release timers and child resources
-- Derived contexts end when their parent ends or their own cancel runs
-- Check ctx.Err() to learn whether cancellation or timeout happened
-
-> WithCancelCause and WithDeadlineCause, added in Go 1.20, let a canceler record a custom reason retrieved with context.Cause while keeping Err equal to context.Canceled.
+\`WithTimeout\` and \`WithDeadline\` derive a child context that ends on its own. Always \`defer cancel()\` right after — it releases the timer even if the work finishes early.
       `,
       code: {
         label: 'timeout with cleanup',
@@ -145,58 +103,31 @@ case <-ctx.Done():
         `,
         steps: [
           {
-            at: 'WithCancel(parent)',
-            focus: ['ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)', 'defer cancel()'],
+            at: 'WithTimeout',
+            focus: ['ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)'],
             cursor: 'context.WithTimeout',
-            note: 'WithCancel, WithTimeout and WithDeadline each return a derived context and a CancelFunc. Cancelling closes Done, stops the timer and releases resources.',
+            note: 'A child with its own two-second deadline.',
           },
           {
-            at: 'Always call the cancel function',
-            focus: ['defer cancel()'],
+            at: 'defer cancel',
+            focus: ['ctx, cancel := context.WithTimeout', 'defer cancel()'],
             cursor: 'defer cancel()',
             tone: 'ok',
-            note: 'Call defer cancel() immediately after creation, even if the work succeeds quickly or the context already timed out. Cancelling twice is safe.',
+            note: 'Always cancel, even on the happy path.',
           },
           {
-            at: 'Skipping it leaks timer resources',
+            at: 'timer',
             edit: [
               append(
                 '',
                 '// BAD: ctx, _ := context.WithTimeout(parent, time.Second)',
-                '// the timer and child context stay alive until the deadline fires',
+                '// the timer stays alive until the deadline fires',
               ),
             ],
-            focus: ['BAD: ctx, _ :=', 'stay alive until the deadline fires'],
+            focus: ['BAD: ctx, _ :=', 'the timer stays alive until the deadline fires'],
             cursor: 'BAD: ctx, _',
             tone: 'err',
-            note: 'Skipping cancel leaks timer resources until the deadline fires, even if the function returns immediately.',
-          },
-          {
-            at: 'ctx.Err()',
-            focus: ['case <-ctx.Done():', 'return fmt.Errorf("work failed: %w", ctx.Err())'],
-            cursor: 'ctx.Err()',
-            note: 'Check ctx.Err() to distinguish explicit cancellation (context.Canceled) from a deadline (context.DeadlineExceeded).',
-          },
-          {
-            at: 'Derived contexts end',
-            focus: ['ctx, cancel := context.WithTimeout', 'defer cancel()', 'case <-ctx.Done():'],
-            cursor: 'ctx.Done()',
-            note: 'Derived contexts end when their parent ends or their own cancel runs. Deferring cancel handles the early-exit case.',
-          },
-          {
-            at: 'WithCancelCause',
-            edit: [
-              append(
-                '',
-                'cause, cancelCause := context.WithCancelCause(parent)',
-                'cancelCause(ErrQuotaExceeded)',
-                '// ctx.Err() == context.Canceled, but context.Cause(ctx) == ErrQuotaExceeded',
-              ),
-            ],
-            focus: ['cause, cancelCause := context.WithCancelCause(parent)', 'context.Cause(ctx) == ErrQuotaExceeded'],
-            cursor: 'context.Cause(ctx)',
-            tone: 'info',
-            note: 'WithCancelCause and WithDeadlineCause (Go 1.20) record a custom reason retrieved with context.Cause, while Err stays context.Canceled.',
+            note: 'Skipping cancel leaks the timer.',
           },
         ],
       },
@@ -205,13 +136,7 @@ case <-ctx.Done():
       title: 'Context conventions',
       kicker: 'API conventions',
       transcript: `
-Pass \`context.Context\` as the first parameter, conventionally named \`ctx\`, for functions that do I/O, wait on external systems or spawn work. Do not store contexts in long-lived structs; instead pass the request or operation context into each method so lifetimes stay visible and cannot outlive their scope.
-
-Never pass a nil context: use \`context.Background()\` or \`context.TODO()\` explicitly. Create contexts at entry points such as main, tests, HTTP handlers or message consumers, and derive child contexts from the incoming one to keep deadlines aligned.
-
-- Pass ctx as the first parameter, not stored in structs
-- Never pass nil; use context.Background or context.TODO
-- Derive child contexts from the caller context to respect deadlines
+Pass \`ctx\` first; don't stash it in a struct. Create contexts at entry points — \`main\`, handlers, tests — and derive children from the caller's context so deadlines line up.
       `,
       code: {
         label: 'context as first parameter',
@@ -230,18 +155,18 @@ func (s *Service) GetUser(ctx context.Context, id string) (*User, error) {
         `,
         steps: [
           {
-            at: 'first parameter',
+            at: 'first',
             focus: ['GetUser(ctx context.Context, id string) (*User, error)', 'func (s *Service) GetUser(ctx context.Context, id string) (*User, error)'],
             cursor: 'ctx context.Context',
-            note: 'Pass context.Context as the first parameter, named ctx, for functions that do I/O, wait on external systems or spawn work.',
+            note: 'First parameter. Always named ctx.',
           },
           {
-            at: 'Do not store contexts',
+            at: 'struct',
             edit: [
               append(
                 '',
                 'type BadService struct {',
-                '\tctx context.Context // BAD: unclear lifetime; may outlive its scope',
+                '\tctx context.Context // BAD: unclear lifetime',
                 '\tstore Store',
                 '}',
               ),
@@ -249,25 +174,15 @@ func (s *Service) GetUser(ctx context.Context, id string) (*User, error) {
             focus: ['type BadService struct', 'ctx context.Context // BAD'],
             cursor: 'BAD: unclear lifetime',
             tone: 'err',
-            note: 'Do not store contexts in long-lived structs. Pass the operation context into each method so lifetimes stay visible.',
+            note: 'Pass it per call. Don’t store it.',
           },
           {
-            at: 'Never pass a nil context',
-            edit: [
-              append('', '// s.GetUser(nil, id) // never: use context.Background() or context.TODO() explicitly'),
-            ],
-            focus: ['s.GetUser(nil, id) // never'],
-            cursor: 'never',
-            tone: 'warn',
-            note: 'Never pass nil. Use context.Background() or context.TODO() explicitly when there is no parent context.',
-          },
-          {
-            at: 'Create contexts at entry points',
+            at: 'entry points',
             edit: [
               append(
                 '',
                 'func (h *Handler) Handle(w http.ResponseWriter, r *http.Request) {',
-                '\tctx := r.Context() // request context is created at the HTTP entry point',
+                '\tctx := r.Context() // created at the HTTP boundary',
                 '\tctx, cancel := context.WithTimeout(ctx, 3*time.Second)',
                 '\tdefer cancel()',
                 '\tuser, err := h.service.GetUser(ctx, r.URL.Query().Get("id"))',
@@ -278,13 +193,7 @@ func (s *Service) GetUser(ctx context.Context, id string) (*User, error) {
             focus: ['func (h *Handler) Handle', 'ctx := r.Context()', 'context.WithTimeout(ctx, 3*time.Second)'],
             cursor: 'r.Context()',
             tone: 'ok',
-            note: 'Create contexts at entry points such as main, tests, HTTP handlers or consumers, and derive children from the incoming context to keep deadlines aligned.',
-          },
-          {
-            at: 'Pass ctx as the first parameter',
-            focus: ['type Store interface', 'GetUser(ctx context.Context, id string) (*User, error)', 'return s.store.GetUser(ctx, id)'],
-            cursor: 's.store.GetUser(ctx, id)',
-            note: 'Pass ctx through every layer: the Store interface accepts it and Service forwards it to the store.',
+            note: 'Derive children from the caller’s context.',
           },
         ],
       },
@@ -293,15 +202,7 @@ func (s *Service) GetUser(ctx context.Context, id string) (*User, error) {
       title: 'Values are for request-scoped metadata',
       kicker: 'Context values',
       transcript: `
-\`context.WithValue\` carries request-scoped metadata across API boundaries, such as a request ID, authentication principal or trace span. It is not a mechanism for optional parameters, configuration, dependencies or logging objects; those belong in explicit arguments or struct fields.
-
-Use an unexported key type to avoid collisions between packages. Values must be safe for concurrent use and immutable in practice, and lookups walk the parent chain linearly, so keep the chain shallow and the number of values small.
-
-- Context values are for request-scoped metadata
-- Use unexported key types to avoid collisions
-- Do not use context as a dependency injection container
-
-> Each WithValue wraps its parent, so Value performs a linear walk up the chain. Passing a value through many layers is explicit at the type level only via helper functions; document keys per package.
+\`context.WithValue\` is for request metadata: request IDs, auth principals, trace spans. Not for config or optional arguments. Use an unexported key type so packages can't collide.
       `,
       code: {
         label: 'typed private context key',
@@ -322,46 +223,23 @@ func RequestID(ctx context.Context) string {
             at: 'context.WithValue',
             focus: ['type requestIDKey struct{}', 'return context.WithValue(ctx, requestIDKey{}, id)'],
             cursor: 'context.WithValue',
-            note: 'context.WithValue carries request-scoped metadata across API boundaries: request IDs, auth principals, trace spans.',
+            note: 'Carry metadata across API boundaries.',
           },
           {
-            at: 'not a mechanism for optional parameters',
-            focus: ['type requestIDKey struct{}', 'func WithRequestID'],
-            cursor: 'requestIDKey struct{}',
-            note: 'Values are not for optional parameters, configuration, dependencies or loggers. Those belong in explicit arguments or struct fields.',
+            at: 'request IDs',
+            focus: ['func RequestID(ctx context.Context) string', 'id, _ := ctx.Value(requestIDKey{}).(string)'],
+            cursor: 'ctx.Value(requestIDKey{})',
+            note: 'Read it back with a helper.',
           },
           {
-            at: 'unexported key type',
+            at: 'unexported key',
             edit: [
-              append(
-                '',
-                '// BAD: context.WithValue(ctx, "requestID", id) — string keys collide across packages',
-              ),
+              append('', '// BAD: context.WithValue(ctx, "requestID", id) — string keys collide'),
             ],
             focus: ['BAD: context.WithValue(ctx, "requestID", id)'],
             cursor: 'string keys collide',
             tone: 'err',
-            note: 'Use an unexported key type such as requestIDKey. It cannot collide with keys defined in other packages.',
-          },
-          {
-            at: 'Values must be safe for concurrent use',
-            focus: ['func WithRequestID', 'func RequestID', 'id, _ := ctx.Value(requestIDKey{}).(string)'],
-            cursor: 'return id',
-            note: 'Values must be safe for concurrent use and immutable in practice. A string request ID fits; a mutable map does not.',
-          },
-          {
-            at: 'walk the parent chain',
-            focus: ['id, _ := ctx.Value(requestIDKey{}).(string)', 'return id'],
-            cursor: 'ctx.Value(requestIDKey{})',
-            tone: 'info',
-            note: 'Value lookups walk the parent chain linearly and the string assertion is checked with comma-ok. Keep the chain shallow and the number of values small.',
-          },
-          {
-            at: 'Each WithValue wraps its parent',
-            focus: ['return context.WithValue(ctx, requestIDKey{}, id)', 'id, _ := ctx.Value(requestIDKey{}).(string)'],
-            cursor: 'requestIDKey{}',
-            tone: 'info',
-            note: 'Each WithValue wraps its parent, so Value performs a linear walk up the chain. Document keys per package and expose typed helper functions like RequestID.',
+            note: 'A private key type cannot collide.',
           },
         ],
       },
@@ -370,13 +248,7 @@ func RequestID(ctx context.Context) string {
       title: 'Ignoring Done leaks work',
       kicker: 'Cooperative cancellation',
       transcript: `
-Cancellation is cooperative: canceling a context closes Done, but it does not forcibly stop a running goroutine. Functions must select on \`ctx.Done()\`, check \`ctx.Err()\` in long CPU loops, and pass ctx to downstream calls such as database queries and HTTP requests.
-
-If a worker ignores context, callers that gave up still leave goroutines, timers, ports and database queries running. Similarly, always close HTTP response bodies and stop tickers in cleanup paths so cancellation and resource release stay paired.
-
-- Cancellation only works if blocked operations observe Done
-- Pass ctx to every downstream blocking call
-- Ignoring context leaks goroutines, connections and timers
+Cancellation is cooperative. A goroutine has to check. Select on \`ctx.Done()\`, pass \`ctx\` into every blocking call, and check \`ctx.Err()\` in long CPU loops. Ignore it and you leak work.
       `,
       code: {
         label: 'worker that respects cancellation',
@@ -399,24 +271,24 @@ func worker(ctx context.Context, jobs <-chan Job) error {
         `,
         steps: [
           {
-            at: 'Cancellation is cooperative',
-            focus: ['func worker(ctx context.Context, jobs <-chan Job) error', 'for {', 'select {'],
-            cursor: 'func worker(ctx context.Context, jobs <-chan Job) error',
-            note: 'Cancelling a context closes Done, but it does not forcibly stop a goroutine. Functions must cooperate.',
-          },
-          {
-            at: 'select on ctx.Done()',
-            focus: ['case <-ctx.Done():', 'return ctx.Err()'],
+            at: 'Select',
+            focus: ['select {', 'case <-ctx.Done():', 'return ctx.Err()'],
             cursor: 'ctx.Done()',
             tone: 'ok',
-            note: 'The worker selects on ctx.Done(). When the context is cancelled, it stops waiting and returns ctx.Err().',
+            note: 'Select on Done so cancellation wakes the worker.',
           },
           {
-            at: 'check ctx.Err() in long CPU loops',
+            at: 'every blocking call',
+            focus: ['if err := handle(ctx, job); err != nil {'],
+            cursor: 'handle(ctx, job)',
+            note: 'Pass ctx downstream so waits can be interrupted.',
+          },
+          {
+            at: 'long CPU loops',
             edit: [
               append(
                 '',
-                'for _, item := range items { // long CPU-bound loop: poll between chunks',
+                'for _, item := range items { // CPU-bound loop: poll between chunks',
                 '\tif err := ctx.Err(); err != nil {',
                 '\t\treturn err',
                 '\t}',
@@ -424,51 +296,9 @@ func worker(ctx context.Context, jobs <-chan Job) error {
                 '}',
               ),
             ],
-            focus: ['long CPU-bound loop', 'if err := ctx.Err(); err != nil {', 'process(item)'],
+            focus: ['CPU-bound loop: poll between chunks', 'if err := ctx.Err(); err != nil {', 'process(item)'],
             cursor: 'ctx.Err()',
-            note: 'Long CPU-bound loops cannot select, so check ctx.Err() between chunks to make cancellation prompt.',
-          },
-          {
-            at: 'pass ctx to downstream calls',
-            focus: ['if err := handle(ctx, job); err != nil {'],
-            cursor: 'handle(ctx, job)',
-            note: 'Pass ctx to every downstream blocking call — database queries, HTTP requests, channel waits — so they can be interrupted too.',
-          },
-          {
-            at: 'If a worker ignores context',
-            code: `
-func leakyWorker(jobs <-chan Job) {
-	for job := range jobs {
-		handle(context.Background(), job) // never cancelled: runs on after caller gave up
-	}
-}
-            `,
-            focus: ['func leakyWorker', 'handle(context.Background(), job)'],
-            cursor: 'context.Background()',
-            tone: 'err',
-            note: 'A worker that ignores ctx keeps running after callers gave up, leaving goroutines, timers, ports and database queries behind.',
-          },
-          {
-            at: 'always close HTTP response bodies',
-            edit: [
-              append(
-                '',
-                '// resp, err := client.Do(req)',
-                '// if err == nil { defer resp.Body.Close() } // pair cleanup with acquisition',
-                '// ticker := time.NewTicker(d); defer ticker.Stop()',
-              ),
-            ],
-            focus: ['defer resp.Body.Close()', 'defer ticker.Stop()'],
-            cursor: 'resp.Body.Close()',
-            tone: 'ok',
-            note: 'Close HTTP response bodies and stop tickers in cleanup paths so cancellation and resource release stay paired.',
-          },
-          {
-            at: 'blocked operations',
-            focus: ['func leakyWorker', 'handle(context.Background(), job)'],
-            cursor: 'context.Background()',
-            tone: 'warn',
-            note: 'Cancellation only works if every blocked operation observes Done. One context-ignoring layer turns cancellation into a leak.',
+            note: 'CPU loops can’t select, so check Err().',
           },
         ],
       },

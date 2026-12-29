@@ -42,11 +42,7 @@ export function chapterSpecsToCompiled(raw: ChapterSpec[]): CompiledChapter[] {
         title: 'Checkpoint',
         kicker: 'Check your understanding',
         transcript: `
-One question to check your mental model of **${spec.title}**. Pick the answer you believe is correct, then check it.
-
-A correct answer marks this chapter complete, updates your progress on the cover, and shows you why the answer is right. If you miss it, review the sections above and try again.
-
-> Your choice is saved locally in this browser, so you can come back and review the explanation later.
+One question to check your intuition on **${spec.title}**. Pick the answer you believe is right; a correct answer marks the chapter complete.
         `,
         demo: { kind: 'checkpoint' },
       };

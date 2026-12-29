@@ -8,8 +8,8 @@ export const go01Toolchain: ChapterSpec = chapter(
     level: 'foundations',
     concept: 'Toolchain',
     title: 'Toolchain, modules and packages',
-    subtitle: 'Turn Go source into packages and binaries with the go command, then manage dependencies with modules and workspaces.',
-    minutes: 9,
+    subtitle: 'Turn Go source into binaries and manage dependencies without the mystery.',
+    minutes: 7,
     objectives: [
       'Explain how directories, packages, import paths and the main package fit together.',
       'Use go build, go run, go vet and gofmt confidently in a development loop.',
@@ -40,13 +40,7 @@ export const go01Toolchain: ChapterSpec = chapter(
       title: 'Packages are the unit of compilation',
       kicker: 'Source packages',
       transcript: `
-Go source is organized into packages. A directory holds one package, and every file in it begins with the same \`package\` clause. Executable programs use \`package main\` with a \`func main()\` entry point; libraries use a named package and expose identifiers that start with an uppercase letter.
-
-Import paths are derived from the module path plus the directory inside the module, not from absolute filesystem locations. The compiler rejects two packages importing each other, so real codebases form an acyclic dependency graph.
-
-- One directory contains one package
-- Uppercase identifiers are exported; lowercase names stay package-private
-- Import paths come from the module path and package directory
+Go code lives in packages. One directory, one package, one shared \`package\` clause. Executable programs use \`package main\` with a \`func main()\`; libraries expose helpers that start with an uppercase letter, like \`Message\`.
       `,
       code: {
         label: 'cmd/greet/main.go',
@@ -65,16 +59,10 @@ func main() {
         `,
         steps: [
           {
-            at: 'packages',
-            focus: ['package main'],
-            cursor: 'package main',
-            note: 'Every directory is one package. Executable programs declare package main.',
-          },
-          {
             at: 'main',
-            focus: ['func main'],
-            cursor: 'func main()',
-            note: 'func main is the entry point the Go runtime calls after initialization.',
+            focus: ['package main', 'func main'],
+            cursor: 'package main',
+            note: 'package main is where a Go program starts.',
           },
           {
             at: 'libraries',
@@ -84,7 +72,7 @@ func main() {
                 '// greet/greet.go',
                 'package greet',
                 '',
-                'var greeting = "Hello" // unexported: package-private',
+                'var greeting = "Hello"',
                 '',
                 'func Message(name string) string {',
                 '\treturn greeting + ", " + name',
@@ -92,24 +80,14 @@ func main() {
               ),
             ],
             cursor: 'func Message',
-            note: 'Library packages expose uppercase identifiers such as Message; greeting stays private.',
+            note: 'A library package, sharing the same module path.',
           },
           {
             at: 'uppercase',
             focus: ['func Message', 'var greeting'],
             cursor: 'Message',
-            note: 'Capitalised names are exported. Lowercase names are visible only inside the package.',
-          },
-          {
-            at: 'Import',
-            focus: ['"example.com/greet"'],
-            cursor: 'example.com/greet',
-            note: 'Import path = module path + directory inside the module, never a filesystem path.',
-          },
-          {
-            at: 'acyclic',
-            focus: 'all',
-            note: 'Import cycles are compile errors, so packages form a directed acyclic graph.',
+            tone: 'ok',
+            note: 'Message is exported. greeting stays private.',
           },
         ],
       },
@@ -118,15 +96,7 @@ func main() {
       title: 'go build compiles and links a binary',
       kicker: 'Compile and link',
       transcript: `
-\`go build\` compiles each imported package once, caches the result, and links the \`main\` package into a native executable. For a pure-Go program the result is a standalone static binary with the runtime linked in and no external runtime dependency.
-
-Build every package and command in a module with \`go build ./...\`, or select one package and name the output with \`-o\`. Build failures report the first package that fails together with the file and column of the error.
-
-- go build produces a standalone executable for the main package
-- Use -o to choose the output path and ./... to build a subtree
-- The build cache in GOCACHE reuses unchanged package compiles
-
-> The build cache is keyed by source contents, compiler flags, toolchain version and dependency fingerprints. Editing one file typically recompiles only that package and the packages that import it.
+\`go build\` compiles the packages it imports once, then links \`main\` into a single native binary. For a pure-Go program that binary is \`standalone\` — runtime included, no interpreter or Go install needed.
       `,
       code: {
         label: 'terminal · build',
@@ -140,8 +110,8 @@ Hello, Go
           {
             at: 'go build',
             focus: ['go build -o'],
-            cursor: 'bin/greet',
-            note: 'go build compiles imported packages once, then links package main into an executable.',
+            cursor: 'go build -o',
+            note: 'Compiles imported packages, then links package main.',
           },
           {
             at: 'standalone',
@@ -151,38 +121,7 @@ Hello, Go
             focus: ['file bin/greet', 'statically linked'],
             cursor: 'statically linked',
             tone: 'ok',
-            note: 'A pure-Go program links the runtime in: no interpreter or shared runtime is needed.',
-          },
-          {
-            at: 'every',
-            edit: [
-              after('go build -o bin/greet', '$ go build ./...', '# builds every package and command in the module'),
-            ],
-            focus: ['go build ./...', 'builds every package'],
-            cursor: 'go build ./...',
-            note: 'Use ./... for the whole subtree. -o names a single output file for one main package.',
-          },
-          {
-            at: 'failures',
-            code: `
-$ go build ./...
-# example.com/greet/cmd/greet
-./main.go:11:2: undefined: greet.Mesage
-            `,
-            focus: ['undefined: greet.Mesage', 'example.com/greet/cmd/greet'],
-            cursor: 'greet.Mesage',
-            tone: 'err',
-            note: 'A failure names the package, then the file and column of the first error.',
-          },
-          {
-            at: 'GOCACHE',
-            edit: [
-              append('', '# next build: cmd/greet recompiles, untouched packages come from GOCACHE'),
-            ],
-            focus: ['GOCACHE'],
-            cursor: 'GOCACHE',
-            tone: 'info',
-            note: 'The build cache is keyed by source, flags, toolchain version and dependency fingerprints.',
+            note: 'The Go runtime is inside the binary.',
           },
         ],
       },
@@ -191,13 +130,7 @@ $ go build ./...
       title: 'go run and the fast edit loop',
       kicker: 'Run and check',
       transcript: `
-\`go run .\` compiles the main package into a temporary binary and executes it immediately. It is convenient for small programs and experiments but is not a deployment artifact: it pays compilation cost on every invocation and hides the binary path.
-
-Two tools catch most early mistakes. Run \`gofmt\` or \`go fmt ./...\` to keep formatting canonical, and run \`go vet ./...\` to flag suspicious constructs such as bad format strings, unreachable code, copied locks and lost cancel functions. \`go doc\` prints package documentation directly in the terminal.
-
-- go run is for development, not for shipping binaries
-- gofmt owns formatting; go vet catches static bugs the compiler allows
-- go doc fmt.Println works without leaving the shell
+\`go run .\` builds a temporary binary and runs it right away. Great for experiments, wrong for shipping. Between runs, keep the edit loop honest: \`gofmt\` formats, \`go vet\` catches suspicious code, and \`go doc\` answers questions in the terminal.
       `,
       code: {
         label: 'terminal · edit loop',
@@ -211,42 +144,26 @@ Hello, Go
             at: 'go run',
             focus: ['go run .'],
             cursor: 'go run .',
-            note: 'go run compiles to a temporary binary and executes it right away.',
-          },
-          {
-            at: 'temporary',
-            edit: [append('', '# temporary binary is discarded after the run')],
-            focus: ['go run .', 'temporary binary'],
-            note: 'Fine for experiments; not a deployment artifact.',
+            note: 'Compile to a temporary binary and execute immediately.',
           },
           {
             at: 'gofmt',
-            edit: [append('', '$ gofmt -l -w .', '# -l lists files that changed; -w rewrites them')],
-            focus: ['gofmt -l -w .'],
-            cursor: 'gofmt',
-            note: 'gofmt is the single authority on Go formatting. Canonical layout ends style debates.',
-          },
-          {
-            at: 'go vet',
-            edit: [append('$ go vet ./...', '# clean: no suspicious constructs')],
-            focus: ['go vet ./...', 'clean: no suspicious'],
-            cursor: 'go vet ./...',
+            edit: [
+              append('', '$ gofmt -l -w .', '$ go vet ./...'),
+            ],
+            focus: ['gofmt -l -w .', 'go vet ./...'],
+            cursor: 'gofmt -l -w .',
             tone: 'ok',
-            note: 'go vet catches bad format strings, copied locks, lost cancel funcs and more.',
+            note: 'gofmt owns layout. go vet flags suspicious constructs.',
           },
           {
             at: 'go doc',
             edit: [
-              append(
-                '',
-                '$ go doc fmt.Println',
-                'func Println(a ...any) (n int, err error)',
-                '    Println formats using the default formats for its operands.',
-              ),
+              append('', '$ go doc fmt.Println', 'func Println(a ...any) (n int, err error)'),
             ],
             focus: ['go doc fmt.Println', 'func Println'],
             cursor: 'fmt.Println',
-            note: 'go doc reads documentation straight from source without leaving the shell.',
+            note: 'Documentation without leaving the shell.',
           },
         ],
       },
@@ -255,15 +172,7 @@ Hello, Go
       title: 'Modules pin dependency versions',
       kicker: 'Modules',
       transcript: `
-A module is a set of packages versioned together, declared by \`go.mod\` at its root. The \`require\` lines list dependencies with semantic versions, while \`go.sum\` stores cryptographic hashes used to verify downloaded module content.
-
-Version selection uses minimal version selection: the build runs with the highest version explicitly required by any module in the graph, not automatically the newest release. \`go get\` changes requirements and \`go mod tidy\` adds missing and removes unused ones.
-
-- go.mod declares the module path and its minimum requirements
-- go.sum records hashes for downloaded module content
-- Minimal version selection picks the highest required version
-
-> Downloads land in GOMODCACHE and are verified against GOSUMDB by default. GOPROXY chooses where modules are fetched from, and GOPRIVATE skips checksum checks for private module paths.
+A module is a set of packages versioned together, declared by \`go.mod\`. Its \`require\` lines name the minimum versions you need, and \`go.sum\` records hashes so downloads stay honest. When two modules disagree, Go picks the highest minimum required — minimal version selection.
       `,
       code: {
         label: 'go.mod',
@@ -280,59 +189,41 @@ require golang.org/x/text v0.14.0
             at: 'module',
             focus: ['module example.com/greet'],
             cursor: 'module example.com/greet',
-            note: 'The module path is the prefix for every package import path in this module.',
+            note: 'The module path prefixes every import in this module.',
           },
           {
             at: 'require',
-            focus: ['require golang.org'],
+            focus: ['require golang.org/x/text v0.14.0'],
             cursor: 'golang.org/x/text v0.14.0',
-            note: 'require declares a minimum version; go.sum will pin hashes for its contents.',
+            note: 'A minimum version requirement.',
           },
           {
             at: 'go.sum',
             edit: [
               append(
                 '',
-                '// go.sum (generated, never edit by hand)',
+                '// go.sum (generated)',
                 'golang.org/x/text v0.14.0 h1:…',
                 'golang.org/x/text v0.14.0/go.mod h1:…',
               ),
             ],
-            focus: ['go.sum', 'golang.org/x/text v0.14.0 h1'],
+            focus: ['go.sum (generated)', 'golang.org/x/text v0.14.0 h1'],
             cursor: 'h1:…',
-            note: 'go.sum stores cryptographic hashes that verify downloaded module content.',
+            note: 'Hashes verify downloaded module content.',
           },
           {
-            at: 'minimal',
+            at: 'minimal version selection',
             edit: [
               append(
                 '',
-                '// another dependency requires golang.org/x/text v0.12.0',
-                '// selected version: v0.14.0 — the highest version anyone requires',
+                '// another module requires golang.org/x/text v0.12.0',
+                '// selected: v0.14.0 — the highest version anyone requires',
               ),
             ],
-            focus: ['another dependency', 'selected version'],
+            focus: ['another module requires', 'selected: v0.14.0'],
             cursor: 'v0.14.0 —',
             tone: 'ok',
-            note: 'Minimal version selection takes the maximum of all required minimums, not the newest release.',
-          },
-          {
-            at: 'go get',
-            edit: [
-              append(
-                '',
-                '$ go get golang.org/x/text@v0.15.0   # bump a requirement',
-                '$ go mod tidy                        # add missing, drop unused',
-              ),
-            ],
-            focus: ['go get', 'go mod tidy'],
-            cursor: 'go mod tidy',
-            note: 'go get edits requirements; go mod tidy reconciles go.mod and go.sum with the source.',
-          },
-          {
-            at: 'GOPROXY',
-            focus: 'all',
-            note: 'Downloads come from GOPROXY via GOMODCACHE and are verified against GOSUMDB unless GOPRIVATE matches.',
+            note: 'Minimal version selection: the maximum of all minimums.',
           },
         ],
       },
@@ -341,13 +232,7 @@ require golang.org/x/text v0.14.0
       title: 'Workspaces, internal packages and layout',
       kicker: 'Layout and visibility',
       transcript: `
-A \`go.work\` file groups several local modules so they resolve to each other during development without editing each \`go.mod\` with a \`replace\` directive. Workspace files are for local development and should not silently replace dependency versions in CI.
-
-A directory named \`internal\` restricts imports: packages inside it can only be imported by code rooted at the parent of that \`internal\` directory. Use it to keep implementation details private while still splitting large packages across files.
-
-- go.work joins local modules into one development workspace
-- internal/ packages are importable only within the parent subtree
-- Import cycles are compile errors, so dependencies must flow one way
+A \`go.work\` file lets several local modules find each other without \`replace\` hacks. And a directory named \`internal\` is private by rule: only code rooted at its parent may import it. Import cycles? Compile error.
       `,
       code: {
         label: 'go.work',
@@ -365,16 +250,7 @@ use (
             at: 'go.work',
             focus: ['go 1.22', 'use ('],
             cursor: 'use (',
-            note: 'go.work joins local modules into one development workspace.',
-          },
-          {
-            at: 'replace',
-            edit: [
-              after('go 1.22', '', '// both modules resolve to the local directories — no replace needed'),
-            ],
-            focus: ['both modules', './api', './worker'],
-            cursor: './worker',
-            note: 'Workspace files are a local development convenience; CI should build from pinned modules.',
+            note: 'One workspace, several local modules.',
           },
           {
             at: 'internal',
@@ -386,18 +262,13 @@ example.com/shop
             `,
             focus: ['internal/auth', 'cmd/api'],
             cursor: 'internal/auth/token.go',
-            note: 'Packages under internal/ can be imported only by code rooted at the parent of internal/.',
+            note: 'Only code under example.com/shop may import internal/auth.',
           },
           {
-            at: 'internal/',
-            focus: ['internal/auth/token.go'],
-            cursor: 'package auth',
-            note: 'example.com/shop/cmd/api may import internal/auth; an unrelated module may not.',
-          },
-          {
-            at: 'Import',
+            at: 'cycles',
             focus: 'all',
-            note: 'cmd → internal → pkg flows one way. A cycle in that graph is a compile error.',
+            tone: 'warn',
+            note: 'Dependencies must flow one way. A cycle is a compile error.',
           },
         ],
       },
