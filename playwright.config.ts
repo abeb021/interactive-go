@@ -1,6 +1,10 @@
+import fs from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
 
-const executablePath = process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined;
+const systemChromium = '/run/current-system/sw/bin/chromium';
+const executablePath =
+  process.env.PLAYWRIGHT_CHROMIUM_PATH ||
+  (fs.existsSync(systemChromium) ? systemChromium : undefined);
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4319';
 
 export default defineConfig({

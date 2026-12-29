@@ -5,14 +5,22 @@ import { wordState } from '../content/timeline';
 function Word({
   word,
   active,
+  playing,
   timeMs,
 }: {
   word: WordUnit;
   active: boolean;
+  playing: boolean;
   timeMs: number;
 }) {
   const state = active ? wordState(word, timeMs) : null;
-  const className = `tx-word${state ? ` is-${state}` : ''}${word.kind === 'code' ? ' is-code-word' : ''}`;
+  const className = [
+    'tx-word',
+    state ? `is-${state}` : '',
+    state === 'active' && playing ? 'is-glow' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const content =
     word.kind === 'code' ? (
       <code className="tx-code">{word.text}</code>
@@ -38,17 +46,19 @@ function Word({
 function Words({
   words,
   active,
+  playing,
   timeMs,
 }: {
   words: WordUnit[];
   active: boolean;
+  playing: boolean;
   timeMs: number;
 }) {
   return (
     <>
       {words.map((word, index) => (
         <span key={word.index}>
-          <Word word={word} active={active} timeMs={timeMs} />
+          <Word word={word} active={active} playing={playing} timeMs={timeMs} />
           {index < words.length - 1 ? ' ' : null}
         </span>
       ))}
@@ -59,12 +69,14 @@ function Words({
 export const SectionTranscript = memo(function SectionTranscript({
   section,
   active,
+  playing,
   timeMs,
   onActivateSection,
   onSeekWord,
 }: {
   section: CompiledSection;
   active: boolean;
+  playing: boolean;
   timeMs: number;
   onActivateSection: (index: number) => void;
   onSeekWord?: (timeMs: number) => void;
@@ -73,7 +85,6 @@ export const SectionTranscript = memo(function SectionTranscript({
     if (event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('a, button, input, select, textarea')) return;
-    // Only switch sections when the click is not selecting text.
     const selection = window.getSelection?.();
     if (selection && !selection.isCollapsed && selection.toString().trim()) return;
     if (!active) {
@@ -87,36 +98,29 @@ export const SectionTranscript = memo(function SectionTranscript({
     }
   };
 
+  const stateClass = active ? (playing ? 'is-active is-playing' : 'is-active is-paused') : 'is-inactive';
+
   return (
     <article
       id={`section-${section.id}`}
-      className={`transcript-section${active ? ' is-active' : ' is-inactive'}`}
+      className={`section ${stateClass}`}
       data-section-id={section.id}
       data-section-index={section.index}
       data-active={active ? 'true' : 'false'}
       aria-current={active ? 'step' : undefined}
       onClick={handleClick}
     >
-      <header className="transcript-head">
-        <div className="transcript-kicker">
-          <span className="transcript-num">{String(section.index + 1).padStart(2, '0')}</span>
-          {section.kicker && <span>{section.kicker}</span>}
-        </div>
-        <h2 className="transcript-title">{section.title}</h2>
+      <header className="section-head">
+        <h2 className="section-title">{section.title}</h2>
       </header>
-      <div className="transcript-blocks">
+      <div className="section-prose">
         {section.blocks.map((block, blockIndex) => {
           if (block.kind === 'list') {
             return (
-              <ul className="transcript-list" key={blockIndex}>
+              <ul className="section-list" key={blockIndex}>
                 {block.items.map((item, itemIndex) => (
                   <li key={itemIndex}>
-                    <span className="transcript-bullet" aria-hidden="true">
-                      ▸
-                    </span>
-                    <span>
-                      <Words words={item} active={active} timeMs={timeMs} />
-                    </span>
+                    <Words words={item} active={active} playing={playing} timeMs={timeMs} />
                   </li>
                 ))}
               </ul>
@@ -124,19 +128,18 @@ export const SectionTranscript = memo(function SectionTranscript({
           }
           if (block.kind === 'note') {
             return (
-              <aside className="transcript-note" key={blockIndex}>
-                <span className="transcript-note-label">under the hood</span>
+              <aside className="section-note" key={blockIndex}>
                 {block.items.map((item, itemIndex) => (
                   <p key={itemIndex}>
-                    <Words words={item} active={active} timeMs={timeMs} />
+                    <Words words={item} active={active} playing={playing} timeMs={timeMs} />
                   </p>
                 ))}
               </aside>
             );
           }
           return block.items.map((item, itemIndex) => (
-            <p className="transcript-p" key={`${blockIndex}-${itemIndex}`}>
-              <Words words={item} active={active} timeMs={timeMs} />
+            <p className="section-p" key={`${blockIndex}-${itemIndex}`}>
+              <Words words={item} active={active} playing={playing} timeMs={timeMs} />
             </p>
           ));
         })}

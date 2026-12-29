@@ -1,53 +1,38 @@
 import { useMemo } from 'react';
 import type { CompiledChapter, LabEntry, Level } from '../content/types';
 import { chapterHash } from '../hooks/useHashRoute';
-import { PlateHead } from './PlateHead';
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
+import { ArrowRightIcon } from './icons';
 
 export function LabsPage({
   labs,
-  levels,
 }: {
   labs: Record<string, LabEntry>;
-  levels: Level[];
+  levels?: Level[];
 }) {
   const labList = useMemo(() => Object.values(labs), [labs]);
   return (
-    <div className="labs-page">
-      <section className="plate labs-hero" data-tone="base">
-        <PlateHead num="LABS" name="Interactive labs" meta={`${labList.length} simulators`} />
-        <div className="labs-hero-body">
-          <div className="lesson-crumb anno anno-weak">
-            <a href="#/">Cover</a> / labs
-          </div>
-          <h1 className="lesson-title">Interactive labs</h1>
-          <p className="lead">
-            Sandboxes for the mechanisms behind the chapters. Each lab also lives inside its chapter as
-            an embedded practice section — open it here for full-screen room to experiment.
-          </p>
-        </div>
-      </section>
-      <section className="plate" data-tone="ink">
-        <div className="lab-grid lab-grid-page">
-          {labList.map((lab, index) => {
-            const level = levels.find((item) => item.id === lab.level);
-            return (
-              <a className="lab-card" href={`#/labs/${lab.id}`} key={lab.id}>
-                <div className="lab-card-top">
-                  <span className="anno anno-weak">lab {pad2(index + 1)}</span>
-                  <span className="anno anno-weak">
-                    {level?.code ?? lab.level} · {lab.concept}
-                  </span>
-                </div>
-                <h3>{lab.title}</h3>
-                <p>{lab.blurb}</p>
-                <span className="text-link">Open simulator ↗</span>
-              </a>
-            );
-          })}
-        </div>
-      </section>
+    <div className="cover-column">
+      <div className="cover-bar cover-bar--top">
+        <span className="cover-bar-label">Interactive labs</span>
+        <span className="cover-bar-meta">{labList.length} simulators</span>
+      </div>
+      <div className="cover-chapters">
+        {labList.map((lab, index) => (
+          <a className="chapter-row" href={`#/labs/${lab.id}`} key={lab.id}>
+            <span className="chapter-row-main">
+              <span className="chapter-row-title">
+                <span className="lab-index">{String(index + 1).padStart(2, '0')}</span>
+                {lab.title}
+              </span>
+              <span className="chapter-row-desc">{lab.blurb}</span>
+            </span>
+            <span className="chapter-row-progress lab-open">
+              <ArrowRightIcon size={14} />
+            </span>
+          </a>
+        ))}
+      </div>
+      <div className="cover-end" />
     </div>
   );
 }
@@ -55,77 +40,56 @@ export function LabsPage({
 export function LabPage({
   lab,
   labs,
-  levels,
   chapters,
 }: {
   lab: LabEntry;
   labs: Record<string, LabEntry>;
-  levels: Level[];
+  levels?: Level[];
   chapters: CompiledChapter[];
 }) {
   const labList = useMemo(() => Object.values(labs), [labs]);
   const index = labList.findIndex((item) => item.id === lab.id);
   const prev = index > 0 ? labList[index - 1] : null;
   const next = index >= 0 && index < labList.length - 1 ? labList[index + 1] : null;
-  const level = levels.find((item) => item.id === lab.level);
   const related = chapters.filter((chapter) => chapter.labId === lab.id);
   const Component = lab.component;
   return (
     <div className="lab-page">
-      <section className="plate" data-tone="base">
-        <PlateHead
-          num={`Lab ${pad2(index + 1)}/${pad2(labList.length)}`}
-          name={lab.title}
-          meta={`${level?.code ?? lab.level} · ${lab.concept}`}
-        />
-        <div className="lab-page-body">
-          <div className="lesson-crumb anno anno-weak">
-            <a href="#/">Cover</a> / <a href="#/labs">Labs</a> / {lab.title}
-          </div>
-          <h1 className="lesson-title">{lab.title}</h1>
-          <p className="lead">{lab.blurb}</p>
-          {related.length > 0 && (
-            <div className="lab-related">
-              <span className="anno anno-weak">embedded in</span>
-              <div className="filter-chips">
-                {related.map((chapter) => (
-                  <a
-                    className="chip"
-                    key={chapter.id}
-                    href={chapterHash(chapter.id, `lab-${lab.id}`)}
-                  >
-                    {pad2(chapter.order)} · {chapter.title}
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
+      <div className="lab-page-head">
+        <div className="lab-page-crumb">
+          <a href="#/labs">← Labs</a>
+          <span>/</span>
+          <span>{lab.title}</span>
         </div>
-      </section>
-      <section className="plate lab-stage-plate" data-tone="ink">
+        <h1 className="lab-page-title">{lab.title}</h1>
+        <p className="lab-page-blurb">{lab.blurb}</p>
+        {related.length > 0 && (
+          <div className="lab-page-related">
+            <span>Embedded in</span>
+            {related.map((chapter) => (
+              <a key={chapter.id} href={chapterHash(chapter.id, `lab-${lab.id}`)}>
+                {chapter.title}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="lab-page-stage">
         <Component />
-      </section>
-      <nav className="lesson-nav" aria-label="Lab navigation">
+      </div>
+      <nav className="lab-page-nav" aria-label="Lab navigation">
         {prev ? (
-          <a className="lesson-nav-link" href={`#/labs/${prev.id}`}>
-            <span className="anno anno-weak">← previous lab</span>
-            <span>{prev.title}</span>
-          </a>
+          <a href={`#/labs/${prev.id}`}>← {prev.title}</a>
         ) : (
-          <a className="lesson-nav-link" href="#/labs">
-            <span className="anno anno-weak">← back</span>
-            <span>All labs</span>
-          </a>
+          <a href="#/labs">← All labs</a>
         )}
         {next ? (
-          <a className="lesson-nav-link lesson-nav-next" href={`#/labs/${next.id}`}>
-            <span className="anno anno-weak">next lab →</span>
-            <span>{next.title}</span>
+          <a href={`#/labs/${next.id}`} className="lab-page-nav-next">
+            {next.title} →
           </a>
         ) : (
-          <a className="lesson-nav-link lesson-nav-next" href="#/">
-            <span className="anno anno-weak">next →</span>
-            <span>Back to cover</span>
+          <a href="#/" className="lab-page-nav-next">
+            Cover →
           </a>
         )}
       </nav>

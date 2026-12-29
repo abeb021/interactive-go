@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Checkpoint } from '../content/types';
 import { RichText } from './RichText';
 
@@ -9,6 +9,7 @@ export function CheckpointPanel({
   completed,
   onComplete,
   onQuiz,
+  onCelebrate,
 }: {
   chapterId: string;
   checkpoint: Checkpoint;
@@ -16,7 +17,9 @@ export function CheckpointPanel({
   completed: boolean;
   onComplete: (id: string) => void;
   onQuiz: (id: string, choice: number) => void;
+  onCelebrate?: (origin: { x: number; y: number }) => void;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<number | null>(() =>
     typeof savedChoice === 'number' ? savedChoice : completed ? checkpoint.answer : null,
   );
@@ -34,11 +37,19 @@ export function CheckpointPanel({
   const checkAnswer = () => {
     if (selected === null) return;
     setChecked(true);
-    if (selected === checkpoint.answer) onComplete(chapterId);
+    if (selected === checkpoint.answer) {
+      onComplete(chapterId);
+      const rect = panelRef.current?.getBoundingClientRect();
+      onCelebrate?.(
+        rect
+          ? { x: rect.left + rect.width / 2, y: rect.top + Math.min(rect.height / 2, 180) }
+          : { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+      );
+    }
   };
 
   return (
-    <div className="checkpoint-panel" data-passed={passed ? 'true' : 'false'}>
+    <div className="checkpoint-panel" ref={panelRef} data-passed={passed ? 'true' : 'false'}>
       <div className="checkpoint-panel-head">
         <div>
           <div className="anno anno-weak">checkpoint</div>

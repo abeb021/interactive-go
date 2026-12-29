@@ -1,69 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { BOOK } from './book';
-import { CHAPTERS, CHAPTER_BY_ID, LEVELS, bookStats } from './content';
+import { CHAPTERS, CHAPTER_BY_ID, LEVELS } from './content';
 import { ChapterPlayer } from './components/ChapterPlayer';
-import { ContentsSheet } from './components/ContentsSheet';
 import { Home } from './components/Home';
 import { LabPage, LabsPage } from './components/Labs';
 import { Topbar } from './components/Topbar';
 import { LABS } from './labs/registry';
-import { useAccent } from './hooks/useAccent';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
 
 function NotFound({ message }: { message: string }) {
   return (
-    <section className="plate not-found" data-tone="base">
-      <div className="anno anno-weak">404 · not found</div>
-      <h1 className="display">{BOOK.notFoundTitle}</h1>
-      <p className="lead">{message}</p>
-      <div className="hero-actions">
-        <a className="btn btn-ink" href="#/">
-          Back to cover
-        </a>
-        <a className="btn btn-ghost" href="#/labs">
-          Open labs
-        </a>
-      </div>
-    </section>
+    <div className="cover-column">
+      <section className="not-found">
+        <p className="not-found-kicker">404</p>
+        <h1>{BOOK.notFoundTitle}</h1>
+        <p className="not-found-message">{message}</p>
+        <div className="not-found-actions">
+          <a href="#/">Back to cover →</a>
+          <a href="#/labs">Open labs →</a>
+        </div>
+      </section>
+    </div>
   );
 }
 
 export default function App() {
   const route = useHashRoute();
-  const [accent, setAccent] = useAccent();
   const progress = useProgress();
-  const [contentsOpen, setContentsOpen] = useState(false);
   const key = routeKey(route);
-  const stats = bookStats(CHAPTERS);
 
   useEffect(() => {
     const chapter = route.name === 'lesson' ? CHAPTER_BY_ID[route.id] : undefined;
-    if (chapter) {
-      document.title = `${chapter.title} — ${BOOK.title} study book`;
-    } else {
-      document.title = `${BOOK.title} — ${BOOK.tagline}`;
-    }
+    document.title = chapter
+      ? `${chapter.title} — ${BOOK.title}`
+      : `${BOOK.title} — ${BOOK.tagline}`;
   }, [route]);
 
   useEffect(() => {
-    setContentsOpen(false);
     if (route.name !== 'lesson') window.scrollTo({ top: 0, behavior: 'auto' });
   }, [key, route.name]);
 
   let page: ReactNode;
   if (route.name === 'home') {
-    page = (
-      <Home
-        chapters={CHAPTERS}
-        levels={LEVELS}
-        labs={LABS}
-        accent={accent}
-        progress={progress.state}
-        onReset={progress.reset}
-      />
-    );
+    page = <Home chapters={CHAPTERS} levels={LEVELS} progress={progress.state} />;
   } else if (route.name === 'lesson') {
     const chapter = CHAPTER_BY_ID[route.id];
     page = chapter ? (
@@ -71,7 +52,6 @@ export default function App() {
         key={`${chapter.id}:${route.sectionId ?? 'start'}`}
         chapter={chapter}
         chapters={CHAPTERS}
-        levels={LEVELS}
         labs={LABS}
         progress={progress.state}
         initialSectionId={route.sectionId}
@@ -102,38 +82,24 @@ export default function App() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Topbar
-        accent={accent}
-        onAccent={setAccent}
-        contentsOpen={contentsOpen}
-        onToggleContents={() => setContentsOpen((open) => !open)}
-      />
-      <ContentsSheet
-        open={contentsOpen}
-        onClose={() => setContentsOpen(false)}
-        chapters={CHAPTERS}
-        levels={LEVELS}
-        labs={LABS}
-        route={route}
-        progress={progress.state}
-      />
-      <main id="main">{page}</main>
+      {!isChapter && <Topbar />}
+      <main id="main" className={isChapter ? 'main-chapter' : 'main-cover'}>
+        {page}
+      </main>
       {!isChapter && (
         <footer className="site-footer">
-          <span className="anno anno-weak">
-            © {new Date().getFullYear()} {BOOK.author} · {BOOK.title} study book · {stats.chapters}{' '}
-            chapters · {stats.sections} sections
-          </span>
-          <span className="site-footer-links">
-            <a href="#/">Cover</a>
-            <a href="#/labs">Labs</a>
-            <button type="button" className="footer-btn" onClick={() => setContentsOpen(true)}>
-              Contents
-            </button>
-            <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
-              GitHub ↗
-            </a>
-          </span>
+          <div className="site-footer-inner">
+            <span>{BOOK.title} · interactive study book</span>
+            <nav aria-label="Footer">
+              <a href="#/labs">Labs</a>
+              <a href={BOOK.portfolioUrl} target="_blank" rel="noopener noreferrer">
+                abeb.tech ↗
+              </a>
+              <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
+                GitHub ↗
+              </a>
+            </nav>
+          </div>
         </footer>
       )}
     </div>
