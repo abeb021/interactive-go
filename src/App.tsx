@@ -1,21 +1,16 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BOOK } from './book';
+import { CHAPTERS, CHAPTER_BY_ID, LEVELS, bookStats } from './content';
+import { ChapterPlayer } from './components/ChapterPlayer';
 import { ContentsSheet } from './components/ContentsSheet';
 import { Home } from './components/Home';
 import { LabPage, LabsPage } from './components/Labs';
 import { Topbar } from './components/Topbar';
-import { LESSONS, LEVELS } from './data';
 import { LABS } from './labs/registry';
 import { useAccent } from './hooks/useAccent';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
-
-const LessonPlayer = lazy(() =>
-  import('./components/LessonPlayer').then((module) => ({ default: module.LessonPlayer })),
-);
-
-const orderedLessons = [...LESSONS].sort((a, b) => a.order - b.order);
 
 function NotFound({ message }: { message: string }) {
   return (
@@ -41,53 +36,58 @@ export default function App() {
   const progress = useProgress();
   const [contentsOpen, setContentsOpen] = useState(false);
   const key = routeKey(route);
+  const stats = bookStats(CHAPTERS);
 
   useEffect(() => {
-    document.title = `${BOOK.title} — ${BOOK.tagline}`;
-  }, []);
+    const chapter = route.name === 'lesson' ? CHAPTER_BY_ID[route.id] : undefined;
+    if (chapter) {
+      document.title = `${chapter.title} — ${BOOK.title} study book`;
+    } else {
+      document.title = `${BOOK.title} — ${BOOK.tagline}`;
+    }
+  }, [route]);
 
   useEffect(() => {
     setContentsOpen(false);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-  }, [key]);
+    if (route.name !== 'lesson') window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [key, route.name]);
 
   let page: ReactNode;
   if (route.name === 'home') {
     page = (
       <Home
-        lessons={orderedLessons}
+        chapters={CHAPTERS}
         levels={LEVELS}
         labs={LABS}
         accent={accent}
         progress={progress.state}
         onReset={progress.reset}
-        onOpenContents={() => setContentsOpen(true)}
       />
     );
   } else if (route.name === 'lesson') {
-    const lesson = orderedLessons.find((item) => item.id === route.id);
-    page = lesson ? (
-      <LessonPlayer
-        key={lesson.id}
-        lesson={lesson}
-        lessons={orderedLessons}
+    const chapter = CHAPTER_BY_ID[route.id];
+    page = chapter ? (
+      <ChapterPlayer
+        key={`${chapter.id}:${route.sectionId ?? 'start'}`}
+        chapter={chapter}
+        chapters={CHAPTERS}
         levels={LEVELS}
         labs={LABS}
-        accent={accent}
         progress={progress.state}
+        initialSectionId={route.sectionId}
         onComplete={progress.markComplete}
         onQuiz={progress.recordQuiz}
-        onLast={progress.setLast}
+        onVisit={progress.visitSection}
       />
     ) : (
-      <NotFound message={`No lesson with id “${route.id}”.`} />
+      <NotFound message={`No chapter with id “${route.id}”.`} />
     );
   } else if (route.name === 'labs') {
     page = <LabsPage labs={LABS} levels={LEVELS} />;
   } else if (route.name === 'lab') {
     const lab = LABS[route.id];
     page = lab ? (
-      <LabPage lab={lab} labs={LABS} levels={LEVELS} lessons={orderedLessons} />
+      <LabPage lab={lab} labs={LABS} levels={LEVELS} chapters={CHAPTERS} />
     ) : (
       <NotFound message={`No lab with id “${route.id}”.`} />
     );
@@ -95,8 +95,10 @@ export default function App() {
     page = <NotFound message="That page does not exist." />;
   }
 
+  const isChapter = route.name === 'lesson' && Boolean(CHAPTER_BY_ID[route.id]);
+
   return (
-    <>
+    <div className={isChapter ? 'app app-chapter' : 'app'}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -109,38 +111,31 @@ export default function App() {
       <ContentsSheet
         open={contentsOpen}
         onClose={() => setContentsOpen(false)}
-        lessons={orderedLessons}
+        chapters={CHAPTERS}
         levels={LEVELS}
         labs={LABS}
         route={route}
-        completed={progress.state.completed}
+        progress={progress.state}
       />
-      <main id="main">
-        <Suspense
-          fallback={
-            <section className="plate" data-tone="base">
-              <div className="anno anno-weak">loading 3d stage…</div>
-            </section>
-          }
-        >
-          {page}
-        </Suspense>
-      </main>
-      <footer className="site-footer">
-        <span className="anno anno-weak">
-          © {new Date().getFullYear()} {BOOK.author} · {BOOK.title} study book
-        </span>
-        <span className="site-footer-links">
-          <a href="#/">Cover</a>
-          <a href="#/labs">Labs</a>
-          <button type="button" className="footer-btn" onClick={() => setContentsOpen(true)}>
-            Contents
-          </button>
-          <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
-            GitHub ↗
-          </a>
-        </span>
-      </footer>
-    </>
+      <main id="main">{page}</main>
+      {!isChapter && (
+        <footer className="site-footer">
+          <span className="anno anno-weak">
+            © {new Date().getFullYear()} {BOOK.author} · {BOOK.title} study book · {stats.chapters}{' '}
+            chapters · {stats.sections} sections
+          </span>
+          <span className="site-footer-links">
+            <a href="#/">Cover</a>
+            <a href="#/labs">Labs</a>
+            <button type="button" className="footer-btn" onClick={() => setContentsOpen(true)}>
+              Contents
+            </button>
+            <a href={BOOK.repoUrl} target="_blank" rel="noopener noreferrer">
+              GitHub ↗
+            </a>
+          </span>
+        </footer>
+      )}
+    </div>
   );
 }

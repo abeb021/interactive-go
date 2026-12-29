@@ -27,6 +27,14 @@ export function Topbar({
             <span className="top-logo-suffix">{BOOK.suffix}</span>
           </span>
         </a>
+        <nav className="top-nav" aria-label="Primary">
+          <a className="top-nav-link" href="#/">
+            Chapters
+          </a>
+          <a className="top-nav-link" href="#/labs">
+            Labs
+          </a>
+        </nav>
       </div>
       <div className="top-right">
         <div className="color-picker" role="group" aria-label="Accent color">

@@ -1,4 +1,4 @@
-import type { LabEntry } from '../data/types';
+import type { LabEntry } from '../content/types';
 import './labs.css';
 import { SliceLab } from './SliceLab';
 import { DeferLab } from './DeferLab';
