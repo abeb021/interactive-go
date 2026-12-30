@@ -12,10 +12,12 @@ function CodeLineView({
   line,
   frame,
   lang,
+  revealDelayMs,
 }: {
   line: CompiledLine;
   frame: CompiledFrame;
   lang: string;
+  revealDelayMs: number;
 }) {
   const text = expandTabs(line.text);
   const tokens = useMemo(() => tokenizeLine(text, lang), [text, lang]);
@@ -30,7 +32,11 @@ function CodeLineView({
     .join(' ');
 
   return (
-    <div className={classes} data-line-id={line.id}>
+    <div
+      className={classes}
+      data-line-id={line.id}
+      style={revealDelayMs ? { animationDelay: `${revealDelayMs}ms` } : undefined}
+    >
       <code className="code-text">
         {tokens.length === 0 ? (
           <span> </span>
@@ -139,6 +145,11 @@ export function CodePanel({
     cursorPrev.current = { x, y, h };
   }, [frame, reducedMotion]);
 
+  const changedOrder = new Map<string, number>();
+  frame.lines.forEach((line) => {
+    if (line.changed) changedOrder.set(line.id, changedOrder.size);
+  });
+
   const statusNote =
     frame.note ??
     (frame.index === 0
@@ -160,7 +171,17 @@ export function CodePanel({
             </div>
           ) : (
             frame.lines.map((line) => (
-              <CodeLineView key={line.id} line={line} frame={frame} lang={code.lang} />
+              <CodeLineView
+                key={line.id}
+                line={line}
+                frame={frame}
+                lang={code.lang}
+                revealDelayMs={
+                  line.changed && !reducedMotion
+                    ? Math.min(changedOrder.get(line.id) ?? 0, 14) * 90
+                    : 0
+                }
+              />
             ))
           )}
           <span ref={cursorRef} className="code-caret" aria-hidden="true" />
