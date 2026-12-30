@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Checkpoint } from '../content/types';
 import { RichText } from './RichText';
+import { sound } from '../lib/sound';
 
 export function CheckpointPanel({
   chapterId,
@@ -45,6 +46,8 @@ export function CheckpointPanel({
           ? { x: rect.left + rect.width / 2, y: rect.top + Math.min(rect.height / 2, 180) }
           : { x: window.innerWidth / 2, y: window.innerHeight / 2 },
       );
+    } else {
+      sound.play('error');
     }
   };
 

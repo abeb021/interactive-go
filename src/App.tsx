@@ -9,6 +9,7 @@ import { Topbar } from './components/Topbar';
 import { LABS } from './labs/registry';
 import { routeKey, useHashRoute } from './hooks/useHashRoute';
 import { useProgress } from './hooks/useProgress';
+import { sound } from './lib/sound';
 
 function NotFound({ message }: { message: string }) {
   return (
@@ -30,6 +31,8 @@ export default function App() {
   const route = useHashRoute();
   const progress = useProgress();
   const key = routeKey(route);
+
+  useEffect(() => sound.attach(), []);
 
   useEffect(() => {
     const chapter = route.name === 'lesson' ? CHAPTER_BY_ID[route.id] : undefined;

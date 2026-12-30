@@ -1,5 +1,6 @@
 import { BOOK } from '../book';
 import { GitHubIcon } from './icons';
+import { SoundToggle } from './SoundToggle';
 
 /** Minimal top bar for the cover and labs: title left, three links right. */
 export function Topbar() {
@@ -16,6 +17,7 @@ export function Topbar() {
             <GitHubIcon size={13} />
             <span>GitHub</span>
           </a>
+          <SoundToggle />
         </nav>
       </div>
     </header>

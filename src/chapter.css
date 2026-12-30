@@ -1421,3 +1421,14 @@
     padding: 14px 16px 16px;
   }
 }
+.topbar-nav .sound-toggle {
+  width: 44px;
+  height: 100%;
+  border-left: 1px solid var(--hair);
+  opacity: 0.6;
+}
+.bar-icon-btn.sound-toggle {
+  width: 38px;
+  height: 100%;
+  opacity: 0.6;
+}

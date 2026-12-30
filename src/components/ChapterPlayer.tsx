@@ -3,11 +3,13 @@ import { BOOK } from '../book';
 import type { CompiledChapter, LabEntry } from '../content/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { chapterHash, replaceHash } from '../hooks/useHashRoute';
+import { sound } from '../lib/sound';
 import { formatTime, frameAt } from '../content';
 import { Celebration } from './Celebration';
 import { CheckpointPanel } from './CheckpointPanel';
 import { CodePanel } from './CodePanel';
 import { DotGrid } from './DotGrid';
+import { SoundToggle } from './SoundToggle';
 import { SectionTranscript } from './Transcript';
 import {
   ArrowDownIcon,
@@ -337,6 +339,22 @@ export function ChapterPlayer({
     };
   }, [chapter, sectionCount]);
 
+  // Effect-style synth cues: navigation tick on block change, pentatonic note on step change.
+  const soundSectionRef = useRef(sectionIndex);
+  const soundFrameRef = useRef(frameIndex);
+  useEffect(() => {
+    if (soundSectionRef.current !== sectionIndex) {
+      soundSectionRef.current = sectionIndex;
+      soundFrameRef.current = frameIndex;
+      sound.play('nav');
+      return;
+    }
+    if (soundFrameRef.current !== frameIndex) {
+      soundFrameRef.current = frameIndex;
+      sound.play('step');
+    }
+  }, [frameIndex, sectionIndex]);
+
   /* ── keyboard shortcuts (←/→ step, ↑/↓ block) ── */
   const actionsRef = useRef({
     togglePlay,
@@ -564,6 +582,7 @@ export function ChapterPlayer({
           >
             <KeyboardIcon size={15} />
           </button>
+          <SoundToggle className="bar-icon-btn" />
           <a
             className="bar-icon-btn"
             href={BOOK.repoUrl}
@@ -637,9 +656,10 @@ export function ChapterPlayer({
                 completed={completed}
                 onComplete={onComplete}
                 onQuiz={onQuiz}
-                onCelebrate={(origin) =>
-                  setCelebration({ id: Date.now(), x: origin.x, y: origin.y })
-                }
+                onCelebrate={(origin) => {
+                  sound.play('success');
+                  setCelebration({ id: Date.now(), x: origin.x, y: origin.y });
+                }}
               />
             )}
             {isCheckpoint && chapter.commands && chapter.commands.length > 0 && (

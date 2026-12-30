@@ -974,3 +974,23 @@ code.inline-code {
       scale(0.85);
   }
 }
+
+/* ── sound toggle (Effect-style synth cues) ─────────────────────────── */
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 0;
+  color: inherit;
+  opacity: 0.62;
+  border-radius: 1px;
+  transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.sound-toggle:hover {
+  opacity: 1;
+  color: var(--ink, var(--text, currentColor));
+  background: rgba(255, 255, 255, 0.05);
+}
