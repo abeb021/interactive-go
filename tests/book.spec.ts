@@ -72,7 +72,7 @@ test.describe('interactive Go study book', () => {
     await expect(page.locator('.code-panel .tok-str').filter({ hasText: '"fmt"' })).toHaveCount(1);
     await expect(page.locator('.section.is-active .tx-word.is-active')).toHaveCount(1);
     await expect(page.getByTestId('step-label')).toHaveText('step 1/4');
-    await expect(page.locator('.code-status')).toContainText('Press play to read along');
+    await expect(page.locator('.code-status')).toContainText('Scroll the text to read along');
 
     await page.getByTestId('step-forward').click();
     await expect(page.getByTestId('step-label')).toHaveText('step 2/4');

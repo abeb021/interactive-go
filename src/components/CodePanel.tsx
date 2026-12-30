@@ -142,7 +142,7 @@ export function CodePanel({
   const statusNote =
     frame.note ??
     (frame.index === 0
-      ? 'Press play to read along, or step through with ← and →.'
+      ? 'Scroll the text to read along, or press play. ← and → step.'
       : 'Watch the highlighted change.');
 
   return (

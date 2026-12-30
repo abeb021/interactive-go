@@ -100,6 +100,9 @@ export function ChapterPlayer({
   const timeRef = useRef(timeMs);
   const proseRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<number | null>(null);
+  const autoScrollUntil = useRef(0);
+  const skipAutoScroll = useRef(false);
+  const scrollRaf = useRef<number | null>(null);
   sectionRef.current = sectionIndex;
   timeRef.current = timeMs;
 
@@ -244,6 +247,10 @@ export function ChapterPlayer({
 
   /* ── keep the active section aligned in the prose column ── */
   useEffect(() => {
+    if (skipAutoScroll.current) {
+      skipAutoScroll.current = false;
+      return;
+    }
     const scroller = proseRef.current;
     if (!scroller) return;
     const align = (smooth: boolean) => {
@@ -256,6 +263,7 @@ export function ChapterPlayer({
               );
               return target ? target.offsetTop : 0;
             })();
+      autoScrollUntil.current = performance.now() + (smooth && !reduceMotion ? 700 : 120);
       scroller.scrollTo({ top, behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
     };
     align(true);
@@ -267,6 +275,67 @@ export function ChapterPlayer({
       cancelled = true;
     };
   }, [sectionIndex, reduceMotion]);
+
+  // Scrolling the transcript is reading: it drives the active block, word highlight and code steps.
+  useEffect(() => {
+    const scroller = proseRef.current;
+    if (!scroller) return;
+    const stopPlayback = () => {
+      autoScrollUntil.current = 0;
+      setPlaying(false);
+    };
+    const onScroll = () => {
+      if (performance.now() < autoScrollUntil.current) return;
+      if (scrollRaf.current !== null) return;
+      scrollRaf.current = window.requestAnimationFrame(() => {
+        scrollRaf.current = null;
+        if (performance.now() < autoScrollUntil.current) return;
+        const containerRect = scroller.getBoundingClientRect();
+        const readingLine = Math.min(72, scroller.clientHeight * 0.18);
+        let index = 0;
+        let top = 0;
+        let height = 1;
+        for (let i = 0; i < sectionCount; i += 1) {
+          const element = scroller.querySelector<HTMLElement>(`[data-section-index="${i}"]`);
+          if (!element) continue;
+          const rect = element.getBoundingClientRect();
+          const elTop = scroller.scrollTop + rect.top - containerRect.top;
+          if (elTop <= scroller.scrollTop + readingLine + 1) {
+            index = i;
+            top = elTop;
+            height = Math.max(1, rect.height);
+          }
+        }
+        const duration = chapter.sections[index]?.duration ?? 0;
+        const progress = Math.max(
+          0,
+          Math.min(1, (scroller.scrollTop - top) / Math.max(1, height - readingLine)),
+        );
+        const nextTime = Math.max(0, Math.min(duration, progress * duration));
+        if (index !== sectionRef.current) {
+          skipAutoScroll.current = true;
+          sectionRef.current = index;
+          timeRef.current = nextTime;
+          setSectionIndex(index);
+          setTimeMs(nextTime);
+        } else if (Math.abs(nextTime - timeRef.current) > 1) {
+          timeRef.current = nextTime;
+          setTimeMs(nextTime);
+        }
+      });
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('wheel', stopPlayback, { passive: true });
+    scroller.addEventListener('touchstart', stopPlayback, { passive: true });
+    scroller.addEventListener('pointerdown', stopPlayback, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('wheel', stopPlayback);
+      scroller.removeEventListener('touchstart', stopPlayback);
+      scroller.removeEventListener('pointerdown', stopPlayback);
+      if (scrollRaf.current !== null) window.cancelAnimationFrame(scrollRaf.current);
+    };
+  }, [chapter, sectionCount]);
 
   /* ── keyboard shortcuts (←/→ step, ↑/↓ block) ── */
   const actionsRef = useRef({
