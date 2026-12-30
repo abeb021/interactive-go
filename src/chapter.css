@@ -491,8 +491,12 @@
   opacity: 0.52;
 }
 
-.code-line.is-focused {
-  background: rgba(255, 255, 255, 0.015);
+.code-line.is-focused,
+.code-line.is-changed {
+  outline: 1px solid rgba(79, 139, 255, 0.72);
+  outline-offset: 1px;
+  border-radius: 1px;
+  background: rgba(79, 139, 255, 0.07);
 }
 
 .code-line.is-changed {

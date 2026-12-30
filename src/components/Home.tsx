@@ -70,6 +70,7 @@ export function Home({
     <div className="cover-column">
       <section className="cover-hero" aria-label="Go study book">
         <WaveField accent="#4f8bff" />
+        <div className="hero-wave-shade" aria-hidden="true" />
         <div className="cover-hero-inner">
           <GoBadge />
         </div>

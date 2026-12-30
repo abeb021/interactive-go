@@ -347,6 +347,20 @@ code.inline-code {
   z-index: 0;
 }
 
+.hero-wave-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    #000 0,
+    #000 90px,
+    rgba(0, 0, 0, 0.86) 128px,
+    rgba(0, 0, 0, 0) 195px
+  );
+}
+
 .cover-hero-inner {
   position: relative;
   z-index: 1;
