@@ -43,7 +43,7 @@ test.describe('interactive Go study book', () => {
     expect(continueHref).toMatch(/^#\/lesson\/go-01-toolchain\//);
 
     // No inherited hero chrome: no badge, KPI stats, typewriter, or color swatches.
-    await expect(page.locator('.go-badge')).toHaveCount(0);
+    await expect(page.locator('.go-badge')).toBeVisible();
     await expect(page.locator('.hero-name')).toHaveCount(0);
     await expect(page.locator('.color-picker')).toHaveCount(0);
     await expect(page.locator('.hero-stats')).toHaveCount(0);

@@ -8,18 +8,6 @@ function expandTabs(text: string): string {
   return text.replace(/\t/g, TAB);
 }
 
-function displayColumn(text: string, column: number): number {
-  return expandTabs(text.slice(0, column)).length;
-}
-
-let measureContext: CanvasRenderingContext2D | null = null;
-function measureCharWidth(font: string): number {
-  if (!measureContext) measureContext = document.createElement('canvas').getContext('2d');
-  if (!measureContext) return 8;
-  measureContext.font = font;
-  return measureContext.measureText('0000000000').width / 10;
-}
-
 function CodeLineView({
   line,
   frame,
@@ -97,7 +85,7 @@ export function CodePanel({
     topCache.current = nextTops;
   }, [frame, reducedMotion]);
 
-  // The caret is one persistent element that glides between changed lines/tokens.
+  // One accent bar glides down the left gutter to the line that just changed.
   useLayoutEffect(() => {
     const container = listRef.current;
     const caret = cursorRef.current;
@@ -105,36 +93,23 @@ export function CodePanel({
     const cursorLine = frame.cursor
       ? frame.lines.find((line) => line.id === frame.cursor!.lineId)
       : undefined;
-    const fallback =
+    const target =
+      cursorLine ??
       frame.lines.find((line) => line.changed) ??
       frame.lines.find((line) => line.focused) ??
       frame.lines[0];
-    const target = cursorLine
-      ? {
-          id: cursorLine.id,
-          column: Math.min(cursorLine.text.length, frame.cursor!.column),
-        }
-      : fallback
-        ? { id: fallback.id, column: fallback.text.length }
-        : null;
     if (!target) {
       caret.style.opacity = '0';
       return;
     }
-    const lineBox = container.querySelector<HTMLElement>(`[data-line-id="${target.id}"]`);
-    const textEl = lineBox?.querySelector<HTMLElement>('.code-text');
-    if (!lineBox || !textEl) {
+    const lineEl = container.querySelector<HTMLElement>(`[data-line-id="${target.id}"]`);
+    if (!lineEl) {
       caret.style.opacity = '0';
       return;
     }
-    const sourceLine = frame.lines.find((line) => line.id === target.id);
-    const column = Math.max(0, displayColumn(sourceLine?.text ?? '', target.column));
     const containerRect = container.getBoundingClientRect();
-    const lineRect = lineBox.getBoundingClientRect();
-    const textRect = textEl.getBoundingClientRect();
-    const style = getComputedStyle(textEl);
-    const ch = measureCharWidth(`${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`);
-    const x = textRect.left - containerRect.left + column * ch;
+    const lineRect = lineEl.getBoundingClientRect();
+    const x = lineRect.left - containerRect.left + 1;
     const y = lineRect.top - containerRect.top + lineRect.height * 0.14;
     const h = lineRect.height * 0.72;
     const previous = cursorPrev.current;

@@ -4,6 +4,7 @@ import type { CompiledChapter, Level } from '../content/types';
 import type { ProgressState } from '../hooks/useProgress';
 import { chapterHash } from '../hooks/useHashRoute';
 import WaveField from './WaveField';
+import { GoBadge } from './GoBadge';
 import { ArrowRightIcon } from './icons';
 
 function seenCount(chapter: CompiledChapter, progress: ProgressState): number {
@@ -69,6 +70,9 @@ export function Home({
     <div className="cover-column">
       <section className="cover-hero" aria-label="Go study book">
         <WaveField accent="#4f8bff" />
+        <div className="cover-hero-inner">
+          <GoBadge />
+        </div>
       </section>
 
       <section className="cover-intro">
